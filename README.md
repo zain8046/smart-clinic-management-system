@@ -49,5 +49,5 @@ The existing folder contains separate .NET projects for the API, Application, Do
 
 | Team member | GitHub profile |
 | --- | --- |
-| `zain8046` | [![GitHub profile](https://img.shields.io/badge/GitHub-zain8046-181717?logo=github)](https://github.com/zain8046) |
-| `HafizAbdulAhadKhan` | [![GitHub profile](https://img.shields.io/badge/GitHub-HafizAbdulAhadKhan-181717?logo=github)](https://github.com/HafizAbdulAhadKhan) |
+| `Muhammad Zain Ul Abideen` | [![GitHub profile](https://img.shields.io/badge/GitHub-zain8046-181717?logo=github)](https://github.com/zain8046) |
+| `Hafiz Abdul Ahad Khan` | [![GitHub profile](https://img.shields.io/badge/GitHub-HafizAbdulAhadKhan-181717?logo=github)](https://github.com/HafizAbdulAhadKhan) |
