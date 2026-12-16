@@ -1,10 +1,27 @@
 ﻿@page
 @model IndexModel
 @{
-    ViewData["Title"] = "Home page";
+    ViewData["Title"] = "Clinic connection";
 }
-
-<div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
-</div>
+ 
+<h1>Clinic connection</h1>
+<p>Module 1: checking the Web-to-API connection.</p>
+ 
+@if (Model.ErrorMessage is not null)
+{
+    <div class="alert alert-danger" role="alert">
+        @Model.ErrorMessage
+    </div>
+}
+else if (Model.Clinic is not null)
+{
+    <div class="card">
+        <div class="card-body">
+            <h2 class="h4">@Model.Clinic.Name</h2>
+            <p>Visit type: @Model.Clinic.VisitType</p>
+            <p>@Model.Clinic.Message</p>
+        </div>
+    </div>
+}
+ 
+<a asp-page="/Index" class="btn btn-primary mt-3">Check again</a>
