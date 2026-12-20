@@ -1,0 +1,32 @@
+@page "{id:int}"
+@model ClinicManagement.Web.Pages.Patients.DetailsModel
+@{ ViewData["Title"] = "Patient details"; }
+
+<h1>Patient details</h1>
+<div asp-validation-summary="All" class="text-danger"></div>
+@if (Model.Patient is not null)
+{
+    <dl>
+        <dt>Patient ID</dt><dd>@Model.Patient.Id</dd>
+        <dt>Name</dt><dd>@Model.Patient.FullName</dd>
+        <dt>Date of birth</dt>
+        <dd>@(Model.Patient.DateOfBirth?.ToString("yyyy-MM-dd") ?? "Not provided")</dd>
+        <dt>Email</dt><dd>@(Model.Patient.Email ?? "Not provided")</dd>
+        <dt>Gender</dt><dd>@(Model.Patient.Gender ?? "Not provided")</dd>
+        <dt>Phone</dt><dd>@Model.Patient.Phone</dd>
+        <dt>Address</dt><dd>@Model.Patient.Address</dd>
+        <dt>Created (UTC)</dt>
+        <dd>@Model.Patient.CreatedAtUtc.ToString("yyyy-MM-dd HH:mm")</dd>
+    </dl>
+    <a asp-page="Edit" asp-route-id="@Model.Patient.Id">Edit profile</a>
+    <hr />
+    <h2 class="h5">Delete a disposable test record</h2>
+    <p>This permanently removes this patient. Use only fictional test records.</p>
+    <form method="post" asp-page-handler="Delete">
+        <input type="hidden" asp-for="Id" />
+        <input asp-for="ConfirmDelete" />
+        <label asp-for="ConfirmDelete">I confirm deletion of this test record.</label>
+        <button type="submit" class="btn btn-danger">Delete test record</button>
+    </form>
+}
+<p><a asp-page="Index">Back to patients</a></p>

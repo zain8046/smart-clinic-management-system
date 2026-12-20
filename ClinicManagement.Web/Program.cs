@@ -1,6 +1,9 @@
+using ClinicManagement.Web.Services;
+
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddRazorPages();
+builder.Services.AddScoped<PatientApiClient>();
 builder.Services.AddHttpClient("ClinicApi", client =>
 {
     client.BaseAddress = new Uri("http://localhost:5028/");
