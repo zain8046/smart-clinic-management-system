@@ -26,6 +26,7 @@ public class DetailsModel : PageModel
 
     public async Task<IActionResult> OnPostDeleteAsync()
     {
+        if (!User.IsInRole("Admin")) return Forbid();
         if (!ConfirmDelete)
         {
             ModelState.AddModelError(string.Empty, "Tick the confirmation first.");

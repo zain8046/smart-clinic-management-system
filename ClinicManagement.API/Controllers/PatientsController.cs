@@ -1,9 +1,13 @@
+using Microsoft.AspNetCore.Authorization;
+using ClinicManagement.Application.Security;
 using ClinicManagement.Application.DTOs;
 using ClinicManagement.Application.Interfaces.Services;
 using Microsoft.AspNetCore.Mvc;
 
 namespace ClinicManagement.API.Controllers;
 
+[Authorize(Roles = ClinicRoles.AllStaff)]
+[ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 [ApiController]
 [Route("api/patients")]
 public class PatientsController : ControllerBase
@@ -22,6 +26,7 @@ public class PatientsController : ControllerBase
         return result.Success ? Ok(result) : NotFound(result);
     }
 
+    [Authorize(Roles = ClinicRoles.PatientEditors)]
     [HttpPost]
     public async Task<IActionResult> Create(PatientSaveDto input)
     {
@@ -29,6 +34,7 @@ public class PatientsController : ControllerBase
         return CreatedAtAction(nameof(GetById), new { id = result.Data!.Id }, result);
     }
 
+    [Authorize(Roles = ClinicRoles.PatientEditors)]
     [HttpPut("{id:int}")]
     public async Task<IActionResult> Update(int id, PatientSaveDto input)
     {
@@ -36,6 +42,7 @@ public class PatientsController : ControllerBase
         return result.Success ? Ok(result) : NotFound(result);
     }
 
+    [Authorize(Roles = ClinicRoles.Admin)]
     [HttpDelete("{id:int}")]
     public async Task<IActionResult> Delete(int id)
     {

@@ -10,7 +10,10 @@
     <button class="btn btn-primary mt-2" type="submit">Search</button>
     <a asp-page="Index" class="btn btn-secondary mt-2">Clear</a>
 </form>
-<a asp-page="Edit" class="btn btn-success mb-3">Register patient</a>
+@if (User.IsInRole("Admin") || User.IsInRole("Receptionist"))
+{
+    <a asp-page="Edit" class="btn btn-success mb-3">Register patient</a>
+}
 
 @if (Model.ErrorMessage is not null)
 {
@@ -31,7 +34,10 @@ else
                 <td>@patient.Id</td><td>@patient.FullName</td><td>@patient.Phone</td>
                 <td>
                     <a asp-page="Details" asp-route-id="@patient.Id">View</a>
-                    <a asp-page="Edit" asp-route-id="@patient.Id">Edit</a>
+                    @if (User.IsInRole("Admin") || User.IsInRole("Receptionist"))
+                    {
+                        <a asp-page="Edit" asp-route-id="@patient.Id">Edit</a>
+                    }
                 </td>
             </tr>
         }

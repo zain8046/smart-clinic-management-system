@@ -7,7 +7,7 @@ public class ApiResponse<T>
     public T? Data { get; set; }
     public string[] Errors { get; set; } = Array.Empty<string>();
 
-    public static ApiResponse<T> Ok(T data, string message)
+    public static ApiResponse<T> CreateSuccess(T data, string message)
     {
         return new ApiResponse<T>
         {
@@ -15,7 +15,7 @@ public class ApiResponse<T>
         };
     }
 
-    public static ApiResponse<T> Fail(string message, params string[] errors)
+    public static ApiResponse<T> CreateFailure(string message, params string[] errors)
     {
         return new ApiResponse<T>
         {

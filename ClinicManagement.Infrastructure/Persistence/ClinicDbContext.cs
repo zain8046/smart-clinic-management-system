@@ -1,10 +1,12 @@
 ﻿
 using ClinicManagement.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
+using ClinicManagement.Infrastructure.Identity;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 
 namespace ClinicManagement.Infrastructure.Persistence;
 
-public class ClinicDbContext : DbContext
+public class ClinicDbContext : IdentityDbContext<ApplicationUser>
 {
     public ClinicDbContext(DbContextOptions<ClinicDbContext> options)
         : base(options)
@@ -16,6 +18,11 @@ public class ClinicDbContext : DbContext
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
+        var user = modelBuilder.Entity<ApplicationUser>();
+
+        user.Property(u => u.FullName)
+            .HasMaxLength(100)
+            .IsRequired();
 
         var patient = modelBuilder.Entity<Patient>();
 

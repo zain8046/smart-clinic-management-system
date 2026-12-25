@@ -18,15 +18,21 @@
         <dt>Created (UTC)</dt>
         <dd>@Model.Patient.CreatedAtUtc.ToString("yyyy-MM-dd HH:mm")</dd>
     </dl>
-    <a asp-page="Edit" asp-route-id="@Model.Patient.Id">Edit profile</a>
-    <hr />
-    <h2 class="h5">Delete a disposable test record</h2>
-    <p>This permanently removes this patient. Use only fictional test records.</p>
-    <form method="post" asp-page-handler="Delete">
-        <input type="hidden" asp-for="Id" />
-        <input asp-for="ConfirmDelete" />
-        <label asp-for="ConfirmDelete">I confirm deletion of this test record.</label>
-        <button type="submit" class="btn btn-danger">Delete test record</button>
-    </form>
+    @if (User.IsInRole("Admin") || User.IsInRole("Receptionist"))
+    {
+        <a asp-page="Edit" asp-route-id="@Model.Patient.Id">Edit profile</a>
+    }
+    @if (User.IsInRole("Admin"))
+    {
+        <hr />
+        <h2 class="h5">Delete a disposable test record</h2>
+        <p>This permanently removes this patient. Use only fictional test records.</p>
+        <form method="post" asp-page-handler="Delete">
+            <input type="hidden" asp-for="Id" />
+            <input asp-for="ConfirmDelete" />
+            <label asp-for="ConfirmDelete">I confirm deletion of this test record.</label>
+            <button type="submit" class="btn btn-danger">Delete test record</button>
+        </form>
+    }
 }
 <p><a asp-page="Index">Back to patients</a></p>

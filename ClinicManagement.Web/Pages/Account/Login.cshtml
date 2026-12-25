@@ -1,0 +1,14 @@
+@page
+@model ClinicManagement.Web.Pages.Account.LoginModel
+@{ ViewData["Title"] = "Staff login"; }
+<h1>Staff login</h1>
+<div asp-validation-summary="All" class="text-danger"></div>
+<form method="post">
+    <input type="hidden" asp-for="ReturnUrl" />
+    <label asp-for="Input.Email">Email</label>
+    <input asp-for="Input.Email" class="form-control" autocomplete="username" />
+    <label asp-for="Input.Password">Password</label>
+    <input asp-for="Input.Password" type="password" class="form-control" autocomplete="current-password" />
+    <button type="submit" class="btn btn-primary mt-3">Sign in</button>
+</form>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

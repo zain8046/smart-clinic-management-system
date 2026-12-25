@@ -27,12 +27,7 @@ public class PatientService : IPatientService
 
         var patientDtos = _mapper.Map<IEnumerable<PatientDto>>(patients);
 
-        return new ApiResponse<IEnumerable<PatientDto>>
-        {
-            Success = true,
-            Message = "Patients retrieved successfully.",
-            Data = patientDtos
-        };
+        return ApiResponse<IEnumerable<PatientDto>>.CreateSuccess(patientDtos, "Patients retrieved successfully.");
     }
 
     public async Task<ApiResponse<PatientDto>> GetPatientByIdAsync(int id)
@@ -41,22 +36,12 @@ public class PatientService : IPatientService
 
         if (patient is null)
         {
-            return new ApiResponse<PatientDto>
-            {
-                Success = false,
-                Message = "Patient not found.",
-                Data = null
-            };
+            return ApiResponse<PatientDto>.CreateFailure("Patient not found.");
         }
 
         var patientDto = _mapper.Map<PatientDto>(patient);
 
-        return new ApiResponse<PatientDto>
-        {
-            Success = true,
-            Message = "Patient retrieved successfully.",
-            Data = patientDto
-        };
+        return ApiResponse<PatientDto>.CreateSuccess(patientDto, "Patient retrieved successfully.");
     }
 
     public async Task<ApiResponse<PatientDto>> CreatePatientAsync(PatientSaveDto patientDto)
@@ -70,12 +55,7 @@ public class PatientService : IPatientService
 
         var resultDto = _mapper.Map<PatientDto>(patient);
 
-        return new ApiResponse<PatientDto>
-        {
-            Success = true,
-            Message = "Patient created successfully.",
-            Data = resultDto
-        };
+        return ApiResponse<PatientDto>.CreateSuccess(resultDto, "Patient created successfully.");
     }
 
     public async Task<ApiResponse<PatientDto>> UpdatePatientAsync(
@@ -86,12 +66,7 @@ public class PatientService : IPatientService
 
         if (patient is null)
         {
-            return new ApiResponse<PatientDto>
-            {
-                Success = false,
-                Message = "Patient not found.",
-                Data = null
-            };
+            return ApiResponse<PatientDto>.CreateFailure("Patient not found.");
         }
 
         _mapper.Map(patientDto, patient);
@@ -102,12 +77,7 @@ public class PatientService : IPatientService
 
         var resultDto = _mapper.Map<PatientDto>(patient);
 
-        return new ApiResponse<PatientDto>
-        {
-            Success = true,
-            Message = "Patient updated successfully.",
-            Data = resultDto
-        };
+        return ApiResponse<PatientDto>.CreateSuccess(resultDto, "Patient updated successfully.");
     }
 
     public async Task<ApiResponse<bool>> DeletePatientAsync(int id)
@@ -116,23 +86,13 @@ public class PatientService : IPatientService
 
         if (patient is null)
         {
-            return new ApiResponse<bool>
-            {
-                Success = false,
-                Message = "Patient not found.",
-                Data = false
-            };
+            return ApiResponse<bool>.CreateFailure("Patient not found.");
         }
 
         _patientRepository.Delete(patient);
 
         await _patientRepository.SaveChangesAsync();
 
-        return new ApiResponse<bool>
-        {
-            Success = true,
-            Message = "Patient deleted successfully.",
-            Data = true
-        };
+        return ApiResponse<bool>.CreateSuccess(true, "Patient deleted successfully.");
     }
 }

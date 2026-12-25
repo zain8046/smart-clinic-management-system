@@ -1,0 +1,22 @@
+@page
+@model ClinicManagement.Web.Pages.Admin.CreateStaffModel
+<h1>Create staff account</h1>
+@if (Model.Message is not null) { <p class="alert alert-success">@Model.Message</p> }
+<div asp-validation-summary="All" class="text-danger"></div>
+<form method="post">
+    <label asp-for="Input.FullName">Full name</label>
+    <input asp-for="Input.FullName" class="form-control" />
+    <label asp-for="Input.Email">Email</label>
+    <input asp-for="Input.Email" class="form-control" />
+    <label asp-for="Input.Password">Initial password</label>
+    <input asp-for="Input.Password" type="password" class="form-control" autocomplete="new-password" />
+    <label asp-for="Input.Role">Staff role</label>
+    <select asp-for="Input.Role" class="form-select">
+        <option value="">Choose a role</option>
+        <option value="Receptionist">Receptionist</option>
+        <option value="Doctor">Doctor</option>
+        <option value="Admin">Administrator</option>
+    </select>
+    <button class="btn btn-primary mt-3">Create account</button>
+</form>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }
