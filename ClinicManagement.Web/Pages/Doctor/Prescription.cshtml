@@ -18,7 +18,8 @@ else if (Model.Consultation is { } c)
         @if (c.Medicines.Count == 0) { <p>No medicines prescribed.</p> }
         else
         {
-            <table class="table table-bordered">
+            <div class="table-responsive" tabindex="0" role="region" aria-label="Scrollable records">
+    <table class="table table-bordered">
                 <thead><tr><th>Medicine</th><th>Dose</th><th>Frequency</th><th>Duration</th><th>Instructions</th></tr></thead>
                 <tbody>
                 @foreach (var m in c.Medicines)
@@ -27,6 +28,7 @@ else if (Model.Consultation is { } c)
                 }
                 </tbody>
             </table>
+    </div>
         }
         <p class="mt-5">Dr. @c.DoctorName</p>
     </div>

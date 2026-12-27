@@ -39,10 +39,10 @@ public class ConsultationService(IConsultationRepository consultations, IDoctorR
         return await consultations.SaveDraftAsync(id.Value, consultationId, input);
     }
 
-    public async Task<OpResult<CompleteResultDto>> CompleteAsync(string userId, int consultationId)
+    public async Task<OpResult<CompleteResultDto>> CompleteAsync(string userId, int consultationId, byte[] rowVersion)
     {
         var id = await DoctorIdAsync(userId);
         if (id is null) return OpResult<CompleteResultDto>.Fail(Outcome.Forbidden, DoctorService.NoProfile);
-        return await consultations.CompleteAsync(id.Value, consultationId);
+        return await consultations.CompleteAsync(id.Value, consultationId, rowVersion);
     }
 }

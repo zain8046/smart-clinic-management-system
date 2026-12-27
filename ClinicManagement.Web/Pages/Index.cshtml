@@ -1,27 +1,50 @@
-﻿@page
+@page
 @model IndexModel
-@{
-    ViewData["Title"] = "Clinic connection";
+@{ ViewData["Title"] = "Overview";
+   var doctor = User.IsInRole("Doctor");
+   var queue = doctor ? "/Doctor/Today" : "/Reception/Today";
 }
- 
-<h1>Clinic connection</h1>
-<p>Module 1: checking the Web-to-API connection.</p>
- 
 @if (Model.ErrorMessage is not null)
 {
-    <div class="alert alert-danger" role="alert">
-        @Model.ErrorMessage
-    </div>
+    <div class="alert alert-warning" role="alert">@Model.ErrorMessage <a asp-page="/Index">Retry</a></div>
 }
-else if (Model.Clinic is not null)
+@if (User.Identity?.IsAuthenticated != true)
 {
-    <div class="card">
-        <div class="card-body">
-            <h2 class="h4">@Model.Clinic.Name</h2>
-            <p>Visit type: @Model.Clinic.VisitType</p>
-            <p>@Model.Clinic.Message</p>
+    <section class="welcome intro">
+        <div><div class="eyebrow">@Model.Clinic?.VisitType</div>
+        <h1>Welcome to Smart Clinic</h1>
+        <p>Sign in to manage your clinic’s daily work.</p>
+        <a class="btn btn-primary" asp-page="/Account/Login">Staff login</a></div>
+        <partial name="_ClinicArt" />
+    </section>
+}
+else
+{
+    <div class="heading"><div><div class="eyebrow">@Model.Clinic?.Name</div><h1>Today at the clinic</h1></div>
+        <a class="btn btn-primary" asp-page="@(doctor ? queue : "/Reception/CheckIn")">@(doctor ? "Open my queue" : "Check in a patient")</a>
+    </div>
+    @if (Model.NeedsDoctorSetup)
+    {
+        <div class="alert alert-info mt-4">
+            <strong>Set up the first doctor</strong>
+            <p class="mb-0"><a asp-page="/Admin/CreateStaff">Create a Doctor account</a> if needed, then
+                <a asp-page="/Doctors/Edit">link the profile and fee</a>. The doctor can then sign in and set today’s hours.</p>
         </div>
+    }
+    <div class="metrics">
+        @foreach (var state in new[] { "Waiting", "Called", "InConsultation", "Completed" })
+        {
+            <a asp-page="@queue"><span>@(state == "InConsultation" ? "In consultation" : state)</span>
+                <strong>@(Model.Visits?.Count(v => v.Status == state).ToString() ?? "—")</strong></a>
+        }
+    </div>
+    <div class="panel">
+        <h2>@(doctor ? "My work" : "Reception")</h2>
+        <a class="task" asp-page="@queue">@(doctor ? "Call or resume a patient" : "Manage today’s queue")</a>
+        <a class="task" asp-page="/Patients/Index">Find a patient</a>
+        @if (doctor) { <a class="task" asp-page="/Doctors/Availability">Set working hours</a> }
+        else { <a class="task" asp-page="/Billing/Index">Unpaid invoices across all dates (@(Model.Unpaid?.ToString() ?? "—"))</a> }
+        @if (User.IsInRole("Admin")) { <a class="task" asp-page="/Doctors/Index">Manage doctor profiles</a> }
     </div>
 }
- 
-<a asp-page="/Index" class="btn btn-primary mt-3">Check again</a>
+@if (Model.Clinic is not null) { <p class="connection">@Model.Clinic.Message <a asp-page="/Index">Refresh</a></p> }

@@ -48,6 +48,6 @@ public class QueueController(IQueueService service) : ControllerBase
 
     [Authorize(Roles = ClinicRoles.AllStaff)]
     [HttpGet("api/queue")]
-    public async Task<IActionResult> Get([FromQuery] DateOnly? date, [FromQuery] int? doctorId)
-        => this.ToAction(await service.GetQueueAsync(this.CurrentUserId(), User.IsInRole(ClinicRoles.Doctor), date, doctorId));
+    public async Task<IActionResult> Get([FromQuery] DateOnly? date, [FromQuery] int? doctorId, [FromQuery] bool earlierOpen = false)
+        => this.ToAction(await service.GetQueueAsync(this.CurrentUserId(), User.IsInRole(ClinicRoles.Doctor), date, doctorId, earlierOpen));
 }

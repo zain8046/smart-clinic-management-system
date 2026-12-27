@@ -21,12 +21,12 @@ public interface IDoctorRepository
 public interface IQueueRepository
 {
     Task<OpResult<WalkInDto>> CheckInAsync(int patientId, int doctorId, string userId);
-    Task<List<WalkInDto>> GetQueueAsync(DateOnly date, int? doctorId);
+    Task<List<WalkInDto>> GetQueueAsync(DateOnly date, int? doctorId, bool earlierOpen);
     Task<OpResult<WalkInDto>> CallNextAsync(int doctorId);
     Task<OpResult<WalkInDto>> MarkAbsentAsync(int doctorId, int walkInId, byte[] rowVersion);
     Task<OpResult<WalkInDto>> RejoinAsync(int walkInId, byte[] rowVersion);
     Task<OpResult<WalkInDto>> CancelAsync(int walkInId, string userId, string reason, byte[] rowVersion);
-    Task<OpResult<int>> CloseDayAsync(int doctorId, string userId);
+    Task<OpResult<int>> CloseDayAsync(int doctorId, string userId, DateOnly visitDate);
 }
 
 public interface IConsultationRepository
@@ -35,7 +35,7 @@ public interface IConsultationRepository
     Task<OpResult<ConsultationDto>> GetAsync(int doctorId, int consultationId);
     Task<OpResult<List<HistoryItemDto>>> GetHistoryAsync(int doctorId, int consultationId);
     Task<OpResult<ConsultationDto>> SaveDraftAsync(int doctorId, int consultationId, ConsultationSaveDto input);
-    Task<OpResult<CompleteResultDto>> CompleteAsync(int doctorId, int consultationId);
+    Task<OpResult<CompleteResultDto>> CompleteAsync(int doctorId, int consultationId, byte[] rowVersion);
 }
 
 public interface IBillingRepository

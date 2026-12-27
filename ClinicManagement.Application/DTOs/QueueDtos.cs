@@ -32,16 +32,17 @@ public class WalkInDto
 // Sent with commands on one visit so a stale screen cannot overwrite newer changes.
 public class VersionedCommandDto
 {
-    [Required] public byte[] RowVersion { get; set; } = Array.Empty<byte>();
+    [Required, MinLength(8), MaxLength(8)] public byte[] RowVersion { get; set; } = Array.Empty<byte>();
 }
 
 public class CancelDto
 {
     [Required, StringLength(250, MinimumLength = 3)] public string Reason { get; set; } = string.Empty;
-    [Required] public byte[] RowVersion { get; set; } = Array.Empty<byte>();
+    [Required, MinLength(8), MaxLength(8)] public byte[] RowVersion { get; set; } = Array.Empty<byte>();
 }
 
 public class CloseDayDto
 {
+    [System.Text.Json.Serialization.JsonRequired] public DateOnly VisitDate { get; set; }
     [Range(1, int.MaxValue)] public int DoctorId { get; set; }
 }

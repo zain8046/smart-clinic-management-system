@@ -38,42 +38,42 @@
 
                     <h5>Medicines</h5>
                     <p class="small text-muted">Leave unused rows empty.</p>
-                    <div class="table-responsive">
-                    <table class="table table-sm">
-                        <thead><tr><th>Medicine</th><th>Dose</th><th>Frequency</th><th>Duration</th><th>Instructions</th></tr></thead>
-                        <tbody>
-                        @for (var i = 0; i < Model.Input.Medicines.Count; i++)
-                        {
-                            <tr>
-                                <td><input asp-for="Input.Medicines[i].MedicineName" class="form-control form-control-sm" maxlength="150" /></td>
-                                <td><input asp-for="Input.Medicines[i].Dose" class="form-control form-control-sm" maxlength="80" /></td>
-                                <td><input asp-for="Input.Medicines[i].Frequency" class="form-control form-control-sm" maxlength="80" /></td>
-                                <td><input asp-for="Input.Medicines[i].Duration" class="form-control form-control-sm" maxlength="80" /></td>
-                                <td><input asp-for="Input.Medicines[i].Instructions" class="form-control form-control-sm" maxlength="250" /></td>
-                            </tr>
-                        }
-                        </tbody>
-                    </table>
+                    <div id="medicines">
+                    @for (var i = 0; i < Model.Input.Medicines.Count; i++)
+                    {
+                        <div class="medicine">
+                            <label>Medicine<input asp-for="Input.Medicines[i].MedicineName" class="form-control" maxlength="150" /></label>
+                            <label>Dose<input asp-for="Input.Medicines[i].Dose" class="form-control" maxlength="80" /></label>
+                            <label>Frequency<input asp-for="Input.Medicines[i].Frequency" class="form-control" maxlength="80" /></label>
+                            <label>Duration<input asp-for="Input.Medicines[i].Duration" class="form-control" maxlength="80" /></label>
+                            <label>Instructions<input asp-for="Input.Medicines[i].Instructions" class="form-control" maxlength="250" /></label>
+                        </div>
+                    }
                     </div>
+                    <button type="button" id="add-medicine" class="btn btn-secondary mb-4">Add medicine</button>
+                    <div class="visit-actions">
                     <button class="btn btn-outline-primary" type="submit" asp-page-handler="Save">Save draft</button>
                     <button class="btn btn-success" type="submit" asp-page-handler="Complete">Complete and bill</button>
                     <a asp-page="Today" class="btn btn-secondary">Back to queue</a>
+                </div>
                 </form>
             }
         </div>
 
         <div class="col-lg-5">
             <h5>Earlier visits</h5>
-            @if (Model.History.Count == 0) { <p class="text-muted">No earlier completed visits.</p> }
+            @if (Model.History.Count == 0 && ViewData.ModelState.IsValid) { <p class="text-muted">No earlier completed visits.</p> }
             @foreach (var h in Model.History)
             {
                 <div class="card mb-2"><div class="card-body py-2">
                     <div class="fw-semibold">@h.VisitDate.ToString("dd MMM yyyy") <span class="text-muted">@h.DoctorName</span></div>
                     <div class="small"><strong>Complaint:</strong> @h.Complaint</div>
                     <div class="small"><strong>Diagnosis:</strong> @h.Diagnosis</div>
+                    <div class="small"><strong>Findings</strong> @h.Findings</div>
+                    <div class="small"><strong>Notes</strong> @h.Notes</div>
                     @if (h.Medicines.Count > 0)
                     {
-                        <div class="small"><strong>Medicines:</strong> @string.Join("; ", h.Medicines.Select(m => $"{m.MedicineName} {m.Dose} {m.Frequency} x {m.Duration}"))</div>
+                        <div class="small"><strong>Medicines:</strong> @string.Join("; ", h.Medicines.Select(m => $"{m.MedicineName} {m.Dose} {m.Frequency} x {m.Duration} {m.Instructions}"))</div>
                     }
                 </div></div>
             }

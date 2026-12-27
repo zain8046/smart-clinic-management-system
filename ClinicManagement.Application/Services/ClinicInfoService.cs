@@ -1,4 +1,4 @@
-﻿using ClinicManagement.Application.DTOs;
+using ClinicManagement.Application.DTOs;
 using ClinicManagement.Application.Interfaces;
 using ClinicManagement.Domain.Entities;
 
@@ -18,7 +18,7 @@ public class ClinicInfoService : IClinicInfoService
         {
             Name = clinic.Name,
             VisitType = clinic.VisitType,
-            Message = "The Web app reached the API successfully."
+            Message = "Clinic service connected."
         };
     }
 }

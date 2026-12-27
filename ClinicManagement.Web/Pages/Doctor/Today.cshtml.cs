@@ -7,12 +7,12 @@ namespace ClinicManagement.Web.Pages.Doctor;
 // The doctor's own queue for today. The server decides which doctor this is from the login, not from the URL.
 public class TodayModel(PatientApiClient api) : ClinicPage(api)
 {
+    [BindProperty(SupportsGet = true)] public DateOnly? Date { get; set; }
     public List<WalkInVm> Queue { get; private set; } = new();
 
     public async Task OnGetAsync()
     {
-        var r = await Api.SendAsync<List<WalkInVm>>(HttpMethod.Get, "api/queue");
-        if (r.Success && r.Data is not null) Queue = r.Data; else ShowErrors(r);
+        Queue = await LoadQueueAsync(Date);
     }
 
     public async Task<IActionResult> OnPostCallNextAsync()

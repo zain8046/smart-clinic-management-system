@@ -19,9 +19,12 @@ public class QueueRepository(ClinicDbContext db, IClinicClock clock) : IQueueRep
 
     // ---------- reading ----------
 
-    public async Task<List<WalkInDto>> GetQueueAsync(DateOnly date, int? doctorId) =>
+    public async Task<List<WalkInDto>> GetQueueAsync(DateOnly date, int? doctorId, bool earlierOpen) =>
         await Project(db.WalkIns.AsNoTracking()
-                .Where(w => w.VisitDate == date && (doctorId == null || w.DoctorId == doctorId))
+                .Where(w => doctorId == null || w.DoctorId == doctorId)
+                .Where(w => earlierOpen
+                    ? w.VisitDate < date && Unfinished.Contains(w.Status)
+                    : w.VisitDate == date)
                 .OrderBy(w => w.DoctorId).ThenBy(w => w.QueueOrder))
             .ToListAsync();
 
@@ -71,12 +74,12 @@ public class QueueRepository(ClinicDbContext db, IClinicClock clock) : IQueueRep
                     $"Outside working hours. Check-in is open {schedule.StartTime:HH:mm} to {schedule.EndTime:HH:mm}.");
 
             var already = await db.WalkIns.AsNoTracking()
-                .Where(w => w.PatientId == patientId && w.DoctorId == doctorId && w.VisitDate == today && Unfinished.Contains(w.Status))
+                .Where(w => w.PatientId == patientId && w.DoctorId == doctorId && (w.VisitDate == today && Unfinished.Contains(w.Status) || w.Status == WalkInStatus.InConsultation))
                 .Select(w => new { w.TokenNumber, w.Status })
                 .FirstOrDefaultAsync();
             if (already is not null)
                 return OpResult<WalkInDto>.Fail(Outcome.Conflict,
-                    $"This patient is already in the queue today (token {already.TokenNumber}, {already.Status}).");
+                    $"This patient already has an unfinished visit (token {already.TokenNumber}, {already.Status}).");
 
             // Cancelled visits are counted too, so a token number is never handed out twice.
             var maxToken = await db.WalkIns.Where(w => w.DoctorId == doctorId && w.VisitDate == today)
@@ -109,7 +112,7 @@ public class QueueRepository(ClinicDbContext db, IClinicClock clock) : IQueueRep
             var today = clock.Today;
 
             // Only one patient may be "in the doctor's hands" at a time.
-            var busy = await db.WalkIns.AnyAsync(w => w.DoctorId == doctorId && w.VisitDate == today
+            var busy = await db.WalkIns.AnyAsync(w => w.DoctorId == doctorId
                 && (w.Status == WalkInStatus.Called || w.Status == WalkInStatus.InConsultation));
             if (busy)
                 return OpResult<WalkInDto>.Fail(Outcome.Conflict, "You already have a patient called or in consultation. Finish or release them first.");
@@ -178,6 +181,7 @@ public class QueueRepository(ClinicDbContext db, IClinicClock clock) : IQueueRep
         return await DoctorTransaction.RunAsync(db, doctorId, async () =>
         {
             var visit = await db.WalkIns.FirstAsync(w => w.Id == walkInId);
+            if (reason.Length < 3) return OpResult<WalkInDto>.Fail(Outcome.BadRequest, "Enter a cancellation reason.");
             if (visit.Status is not (WalkInStatus.Waiting or WalkInStatus.Called or WalkInStatus.Absent))
                 return OpResult<WalkInDto>.Fail(Outcome.Conflict, $"A visit that is {visit.Status} can no longer be cancelled.");
 
@@ -192,10 +196,18 @@ public class QueueRepository(ClinicDbContext db, IClinicClock clock) : IQueueRep
     }
 
     // End of day housekeeping: nobody stays "Waiting" or "Absent" overnight; we never roll visits into tomorrow.
-    public Task<OpResult<int>> CloseDayAsync(int doctorId, string userId) =>
+    public Task<OpResult<int>> CloseDayAsync(int doctorId, string userId, DateOnly visitDate) =>
         DoctorTransaction.RunAsync(db, doctorId, async () =>
         {
             var today = clock.Today;
+            if (visitDate != today)
+                return OpResult<int>.Fail(Outcome.Conflict, "Only today's queue can be closed.");
+            var period = await db.DoctorSchedules.SingleOrDefaultAsync(s => s.DoctorId == doctorId && s.WorkDate == today);
+            if (period is null || clock.Now < period.EndTime)
+                return OpResult<int>.Fail(Outcome.Conflict, "Close the queue only after the doctor's working hours end.");
+            if (await db.WalkIns.AnyAsync(w => w.DoctorId == doctorId && w.VisitDate == today &&
+                (w.Status == WalkInStatus.Called || w.Status == WalkInStatus.InConsultation)))
+                return OpResult<int>.Fail(Outcome.Conflict, "Finish the active visit before closing the queue.");
             var open = await db.WalkIns.Where(w => w.DoctorId == doctorId && w.VisitDate == today
                 && (w.Status == WalkInStatus.Waiting || w.Status == WalkInStatus.Absent)).ToListAsync();
             foreach (var visit in open)

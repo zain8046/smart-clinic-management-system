@@ -20,7 +20,7 @@ public interface IDoctorService
 public interface IQueueService
 {
     Task<OpResult<WalkInDto>> CheckInAsync(string userId, CheckInDto input);
-    Task<OpResult<List<WalkInDto>>> GetQueueAsync(string userId, bool isDoctor, DateOnly? date, int? doctorId);
+    Task<OpResult<List<WalkInDto>>> GetQueueAsync(string userId, bool isDoctor, DateOnly? date, int? doctorId, bool earlierOpen);
     Task<OpResult<WalkInDto>> CallNextAsync(string userId);
     Task<OpResult<WalkInDto>> MarkAbsentAsync(string userId, int walkInId, VersionedCommandDto input);
     Task<OpResult<WalkInDto>> RejoinAsync(int walkInId, VersionedCommandDto input);
@@ -34,7 +34,7 @@ public interface IConsultationService
     Task<OpResult<ConsultationDto>> GetAsync(string userId, int consultationId);
     Task<OpResult<List<HistoryItemDto>>> GetHistoryAsync(string userId, int consultationId);
     Task<OpResult<ConsultationDto>> SaveDraftAsync(string userId, int consultationId, ConsultationSaveDto input);
-    Task<OpResult<CompleteResultDto>> CompleteAsync(string userId, int consultationId);
+    Task<OpResult<CompleteResultDto>> CompleteAsync(string userId, int consultationId, byte[] rowVersion);
 }
 
 public interface IBillingService

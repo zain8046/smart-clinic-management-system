@@ -16,6 +16,7 @@ public class DoctorVm
     public bool IsActive { get; set; }
     public TimeOnly? TodayStart { get; set; }
     public TimeOnly? TodayEnd { get; set; }
+    public bool CanCheckIn { get; set; }
     public int TodayWaiting { get; set; }
 }
 
@@ -161,10 +162,12 @@ public class InvoiceVm
 // Small helper so every page shows times the same way. The API sends UTC; the clinic computer shows local time.
 public static class Fmt
 {
+    public static TimeZoneInfo Zone { get; set; } = TimeZoneInfo.FindSystemTimeZoneById("Asia/Karachi");
+    public static DateOnly Today => DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, Zone));
     public static string Local(DateTime? utc) => utc is null ? "" :
-        DateTime.SpecifyKind(utc.Value, DateTimeKind.Utc).ToLocalTime().ToString("dd MMM yyyy, HH:mm");
+        TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(utc.Value, DateTimeKind.Utc), Zone).ToString("dd MMM yyyy, HH:mm");
     public static string Time(TimeOnly? t) => t is null ? "" : t.Value.ToString("HH:mm");
-    public static string Money(decimal d) => d.ToString("N2");
+    public static string Money(decimal d) => "PKR " + d.ToString("N2");
     public static string Badge(string status) => status switch
     {
         "Waiting" => "bg-secondary", "Called" => "bg-info text-dark", "InConsultation" => "bg-primary",

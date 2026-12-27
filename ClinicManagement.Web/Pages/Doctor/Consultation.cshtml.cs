@@ -6,7 +6,7 @@ namespace ClinicManagement.Web.Pages.Doctor;
 
 public class ConsultationModel(PatientApiClient api) : ClinicPage(api)
 {
-    private const int MedicineRows = 6;
+    private const int MedicineRows = 1;
 
     [BindProperty(SupportsGet = true)] public int Id { get; set; }
     [BindProperty] public ConsultationInput Input { get; set; } = new();
@@ -44,7 +44,7 @@ public class ConsultationModel(PatientApiClient api) : ClinicPage(api)
         var save = await SaveCoreAsync();
         if (!save.Success) { ShowErrors(save); await ReloadForEditAsync(); return Page(); }
 
-        var done = await Api.SendAsync<CompleteResultVm>(HttpMethod.Post, $"api/consultations/{Id}/complete");
+        var done = await Api.SendAsync<CompleteResultVm>(HttpMethod.Post, $"api/consultations/{Id}/complete", new { save.Data!.RowVersion });
         if (done.Success)
         {
             TempData["Flash"] = done.Data is { InvoiceStatus: "Paid" }
@@ -66,7 +66,7 @@ public class ConsultationModel(PatientApiClient api) : ClinicPage(api)
             Input.Complaint, Input.Findings, Input.Diagnosis, Input.Notes,
             // rows left blank on screen are simply not medicines
             Medicines = Input.Medicines.Where(m => !string.IsNullOrWhiteSpace(m.MedicineName)
-                || !string.IsNullOrWhiteSpace(m.Dose) || !string.IsNullOrWhiteSpace(m.Frequency) || !string.IsNullOrWhiteSpace(m.Duration))
+                || !string.IsNullOrWhiteSpace(m.Dose) || !string.IsNullOrWhiteSpace(m.Frequency) || !string.IsNullOrWhiteSpace(m.Duration) || !string.IsNullOrWhiteSpace(m.Instructions))
                 .Select(m => new { m.MedicineName, m.Dose, m.Frequency, m.Duration, m.Instructions }),
             Input.RowVersion
         });
@@ -78,6 +78,7 @@ public class ConsultationModel(PatientApiClient api) : ClinicPage(api)
         Consultation = c.Data;
         var h = await Api.SendAsync<List<HistoryItemVm>>(HttpMethod.Get, $"api/consultations/{Id}/history");
         if (h.Success && h.Data is not null) History = h.Data;
+        else ShowErrors(h);
         return true;
     }
 

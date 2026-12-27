@@ -46,7 +46,6 @@ public class PatientsController : ControllerBase
     [HttpDelete("{id:int}")]
     public async Task<IActionResult> Delete(int id)
     {
-        var result = await _service.DeletePatientAsync(id);
-        return result.Success ? Ok(result) : NotFound(result);
+        return this.ToAction(await _service.DeletePatientAsync(id));
     }
 }

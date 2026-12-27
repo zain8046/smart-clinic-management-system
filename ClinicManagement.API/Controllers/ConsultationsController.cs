@@ -29,6 +29,6 @@ public class ConsultationsController(IConsultationService service) : ControllerB
         => this.ToAction(await service.SaveDraftAsync(this.CurrentUserId(), id, input));
 
     [HttpPost("api/consultations/{id:int}/complete")]
-    public async Task<IActionResult> Complete(int id)
-        => this.ToAction(await service.CompleteAsync(this.CurrentUserId(), id));
+    public async Task<IActionResult> Complete(int id, VersionedCommandDto input)
+        => this.ToAction(await service.CompleteAsync(this.CurrentUserId(), id, input.RowVersion));
 }

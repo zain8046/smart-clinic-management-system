@@ -3,78 +3,79 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>@ViewData["Title"] - ClinicManagement.Web</title>
+    <title>@ViewData["Title"] - Smart Clinic</title>
     <script type="importmap"></script>
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
-    <link rel="stylesheet" href="~/ClinicManagement.Web.styles.css" asp-append-version="true" />
+    <link rel="icon" type="image/svg+xml" href="~/clinic.svg" />
 </head>
-<body>
+@{
+    var signedIn = User.Identity?.IsAuthenticated == true;
+    var page = ViewContext.RouteData.Values["page"]?.ToString() ?? "";
+    var doctor = User.IsInRole("Doctor");
+    var admin = User.IsInRole("Admin");
+    var links = new List<(string Url, string Label)> { ("/Index", "Overview"), ("/Patients/Index", "Patients") };
+    if (doctor)
+    {
+        links.Add(("/Doctor/Today", "My queue"));
+        links.Add(("/Doctors/Availability", "My hours"));
+    }
+    else
+    {
+        links.Add(("/Reception/CheckIn", "Check in"));
+        links.Add(("/Reception/Today", "Queue"));
+        links.Add(("/Billing/Index", "Billing"));
+    }
+    if (admin)
+    {
+        links.Add(("/Doctors/Index", "Doctors"));
+        links.Add(("/Admin/CreateStaff", "Create staff"));
+    }
+}
+<body class="@(signedIn ? "staff" : "guest")">
     <header class="no-print">
-        <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-light bg-white border-bottom box-shadow mb-3">
+        <nav class="navbar navbar-expand-xl navbar-light" aria-label="Clinic">
             <div class="container">
-                <a class="navbar-brand" asp-area="" asp-page="/Index">ClinicManagement.Web</a>
-                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse" aria-controls="navbarSupportedContent"
-                        aria-expanded="false" aria-label="Toggle navigation">
-                    <span class="navbar-toggler-icon"></span>
-                </button>
-                <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
-                    <ul class="navbar-nav flex-grow-1">
-                        @if (User.Identity?.IsAuthenticated == true)
-                        {
-                            <li class="nav-item"><a class="nav-link" asp-page="/Account/ChangePassword">Change password</a></li>
-                            @if (User.IsInRole("Admin"))
+                <a class="navbar-brand" asp-page="/Index"><img src="~/clinic.svg" width="35" height="35" alt="" />Smart Clinic</a>
+                @if (signedIn)
+                {
+                    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navigation"
+                            aria-controls="navigation" aria-expanded="false" aria-label="Toggle navigation"><span class="navbar-toggler-icon"></span></button>
+                    <div class="collapse navbar-collapse" id="navigation">
+                        <div class="navbar-nav me-auto">
+                            @foreach (var link in links)
                             {
-                                <li class="nav-item"><a class="nav-link" asp-page="/Admin/CreateStaff">Create staff</a></li>
-                                <li class="nav-item"><a class="nav-link" asp-page="/Doctors/Index">Doctors</a></li>
+                                var active = page == link.Url || (link.Url.EndsWith("/Index") && page.StartsWith(link.Url[..^5]) && link.Url != "/Index" && page != "/Doctors/Availability");
+                                <a class="nav-link @(active ? "active" : "")" aria-current="@(active ? "page" : null)" asp-page="@link.Url">@link.Label</a>
                             }
-                            @if (User.IsInRole("Admin") || User.IsInRole("Receptionist"))
-                            {
-                                <li class="nav-item"><a class="nav-link" asp-page="/Reception/CheckIn">Check in</a></li>
-                                <li class="nav-item"><a class="nav-link" asp-page="/Reception/Today">Queue</a></li>
-                                <li class="nav-item"><a class="nav-link" asp-page="/Billing/Index">Billing</a></li>
-                            }
-                            @if (User.IsInRole("Doctor"))
-                            {
-                                <li class="nav-item"><a class="nav-link" asp-page="/Doctor/Today">My queue</a></li>
-                                <li class="nav-item"><a class="nav-link" asp-page="/Doctors/Availability">My hours</a></li>
-                            }
-                            <li class="nav-item">
-                                <form method="post" asp-page="/Account/Logout">
-                                    <button class="btn btn-link nav-link" type="submit">Sign out</button>
-                                </form>
-                            </li>
-                        }
-                        else
-                        {
-                            <li class="nav-item"><a class="nav-link" asp-page="/Account/Login">Staff login</a></li>
-                        }
-
-                        <li class="nav-item"><a class="nav-link text-dark" asp-page="/Patients/Index">Patients</a></li>
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-page="/Index">Home</a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-page="/Privacy">Privacy</a>
-                        </li>
-                    </ul>
-                </div>
+                        </div>
+                        <div class="dropdown">
+                            <button class="account dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                <span>@User.Identity?.Name</span>
+                                <small>@(admin ? "Admin" : doctor ? "Doctor" : "Receptionist")</small>
+                            </button>
+                            <div class="dropdown-menu dropdown-menu-end">
+                                <a class="dropdown-item" asp-page="/Account/ChangePassword">Change password</a>
+                                <form method="post" asp-page="/Account/Logout"><button class="dropdown-item">Sign out</button></form>
+                            </div>
+                        </div>
+                    </div>
+                }
+                else if (page != "/Account/Login")
+                {
+                    <a class="btn btn-primary" asp-page="/Account/Login">Staff login</a>
+                }
             </div>
         </nav>
     </header>
-    <div class="container">
-        <main role="main" class="pb-3">
-            @if (TempData["Flash"] is string flash) { <div class="alert alert-success no-print">@flash</div> }
-            @if (TempData["Error"] is string error) { <div class="alert alert-danger no-print">@error</div> }
+    <div class="container workspace">
+        <main class="@(page is "/Account/Login" or "/Index" ? "landing" : "panel")">
+            @if (TempData["Flash"] is string flash) { <div role="status" class="alert alert-success no-print">@flash</div> }
+            @if (TempData["Error"] is string error) { <div role="alert" class="alert alert-danger no-print">@error</div> }
             @RenderBody()
         </main>
     </div>
-
-    <footer class="border-top footer text-muted no-print">
-        <div class="container">
-            &copy; 2026 - ClinicManagement.Web - <a asp-area="" asp-page="/Privacy">Privacy</a>
-        </div>
-    </footer>
+    <footer class="container no-print"><span>Smart Clinic</span><a asp-page="/Privacy">Privacy</a></footer>
 
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>

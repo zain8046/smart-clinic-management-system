@@ -11,6 +11,7 @@
 else if (Model.Doctors.Count == 0) { <p>No doctor profiles yet. Create a staff account with the Doctor role first, then add its profile here.</p> }
 else
 {
+    <div class="table-responsive" tabindex="0" role="region" aria-label="Scrollable records">
     <table class="table">
         <thead><tr><th>Name</th><th>Specialty</th><th class="text-end">Fee</th><th>Status</th><th>Today</th><th></th></tr></thead>
         <tbody>
@@ -26,4 +27,5 @@ else
         }
         </tbody>
     </table>
+    </div>
 }

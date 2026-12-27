@@ -35,7 +35,7 @@ public class LoginModel(PatientApiClient api) : PageModel
         properties.StoreTokens([new AuthenticationToken { Name = "access_token", Value = data.AccessToken }]);
         await HttpContext.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme,
             new ClaimsPrincipal(identity), properties);
-        var home = data.Staff.Roles.Contains("Doctor") ? "/Doctor/Today" : "/Patients";
+        var home = data.Staff.Roles.Contains("Doctor") ? "/Doctor/Today" : "/";
         return LocalRedirect(Url.IsLocalUrl(ReturnUrl) ? ReturnUrl! : home);
     }
 }

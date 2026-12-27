@@ -21,7 +21,7 @@ public class ConsultationSaveDto
     [StringLength(500)] public string? Diagnosis { get; set; }
     [StringLength(2000)] public string? Notes { get; set; }
     public List<MedicineDto> Medicines { get; set; } = new();
-    [Required] public byte[] RowVersion { get; set; } = Array.Empty<byte>();
+    [Required, MinLength(8), MaxLength(8)] public byte[] RowVersion { get; set; } = Array.Empty<byte>();
 }
 
 public class ConsultationDto

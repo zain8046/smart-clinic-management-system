@@ -18,6 +18,7 @@ public class DoctorRepository(ClinicDbContext db, IClinicClock clock) : IDoctorR
     public async Task<List<DoctorDto>> ListAsync(bool includeInactive)
     {
         var today = clock.Today;
+        var now = clock.Now;
         // Doctors are joined to Identity users to get the display name.
         return await (from d in db.Doctors.AsNoTracking()
                       join u in db.Users on d.UserId equals u.Id
@@ -33,6 +34,7 @@ public class DoctorRepository(ClinicDbContext db, IClinicClock clock) : IDoctorR
                           IsActive = d.IsActive,
                           TodayStart = d.Schedules.Where(s => s.WorkDate == today).Select(s => (TimeOnly?)s.StartTime).FirstOrDefault(),
                           TodayEnd = d.Schedules.Where(s => s.WorkDate == today).Select(s => (TimeOnly?)s.EndTime).FirstOrDefault(),
+                          CanCheckIn = d.IsActive && d.Schedules.Any(s => s.WorkDate == today && s.StartTime <= now && now < s.EndTime),
                           TodayWaiting = d.WalkIns.Count(w => w.VisitDate == today && w.Status == WalkInStatus.Waiting)
                       }).ToListAsync();
     }
@@ -81,69 +83,74 @@ public class DoctorRepository(ClinicDbContext db, IClinicClock clock) : IDoctorR
         return OpResult<DoctorDto>.Created(ToDto(doctor, user.FullName), "Doctor profile created successfully.");
     }
 
-    public async Task<OpResult<DoctorDto>> UpdateAsync(int id, DoctorUpdateDto input)
-    {
-        var doctor = await db.Doctors.FirstOrDefaultAsync(d => d.Id == id);
-        if (doctor is null)
-            return OpResult<DoctorDto>.Fail(Outcome.NotFound, "Doctor profile not found.");
-
-        if (doctor.IsActive && !input.IsActive)
+    public Task<OpResult<DoctorDto>> UpdateAsync(int id, DoctorUpdateDto input) =>
+        DoctorTransaction.RunAsync(db, id, async () =>
         {
-            // Do not switch off a doctor who still has patients in the queue.
-            var open = await db.WalkIns.CountAsync(w => w.DoctorId == id && Unfinished.Contains(w.Status));
-            if (open > 0)
-                return OpResult<DoctorDto>.Fail(Outcome.Conflict,
-                    $"This doctor still has {open} unfinished visit(s). Finish or cancel them on the Queue page before deactivating.");
-        }
+            var doctor = await db.Doctors.FirstOrDefaultAsync(d => d.Id == id);
+            if (doctor is null)
+                return OpResult<DoctorDto>.Fail(Outcome.NotFound, "Doctor profile not found.");
 
-        doctor.Specialty = input.Specialty.Trim();
-        doctor.ConsultationFee = input.ConsultationFee;   // old invoices keep their own saved amount
-        doctor.IsActive = input.IsActive;
-        await db.SaveChangesAsync();
+            if (doctor.IsActive && !input.IsActive)
+            {
+                // Do not switch off a doctor who still has patients in the queue.
+                var open = await db.WalkIns.CountAsync(w => w.DoctorId == id && Unfinished.Contains(w.Status));
+                if (open > 0)
+                    return OpResult<DoctorDto>.Fail(Outcome.Conflict,
+                        $"This doctor still has {open} unfinished visit(s). Finish or cancel them on the Queue page before deactivating.");
+            }
 
-        var name = await db.Users.Where(u => u.Id == doctor.UserId).Select(u => u.FullName).FirstAsync();
-        return OpResult<DoctorDto>.Ok(ToDto(doctor, name), "Doctor profile updated successfully.");
-    }
+            doctor.Specialty = input.Specialty.Trim();
+            doctor.ConsultationFee = input.ConsultationFee;   // old invoices keep their own saved amount
+            doctor.IsActive = input.IsActive;
+            await db.SaveChangesAsync();
+
+            var name = await db.Users.Where(u => u.Id == doctor.UserId).Select(u => u.FullName).FirstAsync();
+            return OpResult<DoctorDto>.Ok(ToDto(doctor, name), "Doctor profile updated successfully.");
+        });
 
     public Task<int?> GetDoctorIdByUserIdAsync(string userId) =>
         db.Doctors.AsNoTracking().Where(d => d.UserId == userId).Select(d => (int?)d.Id).FirstOrDefaultAsync();
 
-    public async Task<OpResult<ScheduleDto>> CreateScheduleAsync(int doctorId, ScheduleCreateDto input)
-    {
-        var doctor = await db.Doctors.AsNoTracking().FirstOrDefaultAsync(d => d.Id == doctorId);
-        if (doctor is null) return OpResult<ScheduleDto>.Fail(Outcome.NotFound, "Doctor profile not found.");
-        if (!doctor.IsActive) return OpResult<ScheduleDto>.Fail(Outcome.BadRequest, "An inactive doctor cannot set working hours.");
-        if (input.WorkDate < clock.Today)
-            return OpResult<ScheduleDto>.Fail(Outcome.BadRequest, "Choose today or a future date.");
-        if (await db.DoctorSchedules.AnyAsync(s => s.DoctorId == doctorId && s.WorkDate == input.WorkDate))
-            return OpResult<ScheduleDto>.Fail(Outcome.Conflict, "You already have a working period for that date.");
-
-        var schedule = new DoctorSchedule { DoctorId = doctorId, WorkDate = input.WorkDate, StartTime = input.StartTime, EndTime = input.EndTime };
-        db.DoctorSchedules.Add(schedule);
-        try { await db.SaveChangesAsync(); }
-        catch (DbUpdateException ex) when (DoctorTransaction.IsUniqueViolation(ex))
+    public Task<OpResult<ScheduleDto>> CreateScheduleAsync(int doctorId, ScheduleCreateDto input) =>
+        DoctorTransaction.RunAsync(db, doctorId, async () =>
         {
-            return OpResult<ScheduleDto>.Fail(Outcome.Conflict, "You already have a working period for that date.");
-        }
-        return OpResult<ScheduleDto>.Created(await LoadScheduleAsync(schedule.Id), "Working period saved successfully.");
-    }
+            var doctor = await db.Doctors.AsNoTracking().FirstOrDefaultAsync(d => d.Id == doctorId);
+            if (doctor is null) return OpResult<ScheduleDto>.Fail(Outcome.NotFound, "Doctor profile not found.");
+            if (!doctor.IsActive) return OpResult<ScheduleDto>.Fail(Outcome.BadRequest, "An inactive doctor cannot set working hours.");
+            if (input.WorkDate < clock.Today)
+                return OpResult<ScheduleDto>.Fail(Outcome.BadRequest, "Choose today or a future date.");
+            if (await db.DoctorSchedules.AnyAsync(s => s.DoctorId == doctorId && s.WorkDate == input.WorkDate))
+                return OpResult<ScheduleDto>.Fail(Outcome.Conflict, "You already have a working period for that date.");
 
-    public async Task<OpResult<ScheduleDto>> UpdateScheduleAsync(int doctorId, int scheduleId, ScheduleCreateDto input)
-    {
-        var schedule = await db.DoctorSchedules.FirstOrDefaultAsync(s => s.Id == scheduleId);
-        if (schedule is null) return OpResult<ScheduleDto>.Fail(Outcome.NotFound, "Working period not found.");
-        if (schedule.DoctorId != doctorId) return OpResult<ScheduleDto>.Fail(Outcome.Forbidden, "That working period belongs to another doctor.");
-        // The date is fixed; only the hours can change, and only while nobody has arrived yet.
-        if (input.WorkDate != schedule.WorkDate)
-            return OpResult<ScheduleDto>.Fail(Outcome.BadRequest, "The date of a working period cannot be changed. Create a new period instead.");
-        if (await db.WalkIns.AnyAsync(w => w.DoctorScheduleId == scheduleId))
-            return OpResult<ScheduleDto>.Fail(Outcome.Conflict, "Patients have already checked in for this date, so the hours are locked.");
+            var schedule = new DoctorSchedule { DoctorId = doctorId, WorkDate = input.WorkDate, StartTime = input.StartTime, EndTime = input.EndTime };
+            db.DoctorSchedules.Add(schedule);
+            try { await db.SaveChangesAsync(); }
+            catch (DbUpdateException ex) when (DoctorTransaction.IsUniqueViolation(ex))
+            {
+                return OpResult<ScheduleDto>.Fail(Outcome.Conflict, "You already have a working period for that date.");
+            }
+            return OpResult<ScheduleDto>.Created(await LoadScheduleAsync(schedule.Id), "Working period saved successfully.");
+        });
 
-        schedule.StartTime = input.StartTime;
-        schedule.EndTime = input.EndTime;
-        await db.SaveChangesAsync();
-        return OpResult<ScheduleDto>.Ok(await LoadScheduleAsync(schedule.Id), "Working period updated successfully.");
-    }
+    public Task<OpResult<ScheduleDto>> UpdateScheduleAsync(int doctorId, int scheduleId, ScheduleCreateDto input) =>
+        DoctorTransaction.RunAsync(db, doctorId, async () =>
+        {
+            var schedule = await db.DoctorSchedules.FirstOrDefaultAsync(s => s.Id == scheduleId);
+            if (schedule is null) return OpResult<ScheduleDto>.Fail(Outcome.NotFound, "Working period not found.");
+            if (schedule.DoctorId != doctorId) return OpResult<ScheduleDto>.Fail(Outcome.Forbidden, "That working period belongs to another doctor.");
+            if (schedule.WorkDate < clock.Today || !await db.Doctors.AnyAsync(d => d.Id == doctorId && d.IsActive))
+                return OpResult<ScheduleDto>.Fail(Outcome.Conflict, "Only current or future hours for an active doctor can change.");
+            // The date is fixed; only the hours can change, and only while nobody has arrived yet.
+            if (input.WorkDate != schedule.WorkDate)
+                return OpResult<ScheduleDto>.Fail(Outcome.BadRequest, "The date of a working period cannot be changed. Create a new period instead.");
+            if (await db.WalkIns.AnyAsync(w => w.DoctorScheduleId == scheduleId))
+                return OpResult<ScheduleDto>.Fail(Outcome.Conflict, "Patients have already checked in for this date, so the hours are locked.");
+
+            schedule.StartTime = input.StartTime;
+            schedule.EndTime = input.EndTime;
+            await db.SaveChangesAsync();
+            return OpResult<ScheduleDto>.Ok(await LoadScheduleAsync(schedule.Id), "Working period updated successfully.");
+        });
 
     public async Task<List<ScheduleDto>> ListSchedulesAsync(int doctorId, DateOnly from) =>
         await ProjectSchedules(db.DoctorSchedules.AsNoTracking().Where(s => s.DoctorId == doctorId && s.WorkDate >= from))

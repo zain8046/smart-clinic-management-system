@@ -9,6 +9,9 @@ public class PatientRepository : GenericRepository<Patient>, IPatientRepository
 {
     public PatientRepository(ClinicDbContext context) : base(context) { }
 
+    public Task<bool> HasVisitsAsync(int patientId) =>
+        _context.WalkIns.AnyAsync(w => w.PatientId == patientId);
+
     public async Task<IEnumerable<Patient>> SearchAsync(string? term)
     {
         var query = _context.Patients.AsNoTracking();

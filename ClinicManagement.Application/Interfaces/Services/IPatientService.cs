@@ -14,5 +14,5 @@ public interface IPatientService
 
     Task<ApiResponse<PatientDto>> UpdatePatientAsync(int id, PatientSaveDto patientDto);
 
-    Task<ApiResponse<bool>> DeletePatientAsync(int id);
+    Task<OpResult<bool>> DeletePatientAsync(int id);
 }

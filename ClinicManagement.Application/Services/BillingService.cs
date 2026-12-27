@@ -10,7 +10,7 @@ public class BillingService(IBillingRepository billing) : IBillingService
 {
     public async Task<OpResult<List<InvoiceSummaryDto>>> ListAsync(string? status)
     {
-        if (!string.IsNullOrWhiteSpace(status) && !Enum.TryParse<InvoiceStatus>(status, true, out _))
+        if (!string.IsNullOrWhiteSpace(status) && !Enum.GetNames<InvoiceStatus>().Contains(status, StringComparer.OrdinalIgnoreCase))
             return OpResult<List<InvoiceSummaryDto>>.Fail(Outcome.BadRequest, "Status must be Unpaid or Paid.");
         return OpResult<List<InvoiceSummaryDto>>.Ok(await billing.ListAsync(status), "Invoices retrieved successfully.");
     }

@@ -10,6 +10,7 @@ public class TokenModel(PatientApiClient api) : ClinicPage(api)
     public async Task OnGetAsync(int id, DateOnly date)
     {
         var r = await Api.SendAsync<List<WalkInVm>>(HttpMethod.Get, $"api/queue?date={date:yyyy-MM-dd}");
+        if (!r.Success) { ShowErrors(r); return; }
         Visit = r.Data?.FirstOrDefault(w => w.Id == id);
     }
 }

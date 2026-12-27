@@ -2,6 +2,8 @@ using ClinicManagement.Web.Services;
 using Microsoft.AspNetCore.Authentication.Cookies;
 
 var builder = WebApplication.CreateBuilder(args);
+if (builder.Configuration["Clinic:TimeZoneId"] is string zone)
+    ClinicManagement.Web.Models.Fmt.Zone = TimeZoneInfo.FindSystemTimeZoneById(zone);
 builder.Services.AddAntiforgery(options => options.Cookie.SecurePolicy = CookieSecurePolicy.Always);
 builder.Services.AddRazorPages(options =>
 {
@@ -19,7 +21,7 @@ builder.Services.AddRazorPages(options =>
     options.Conventions.AuthorizePage("/Account/Logout");
 }).AddMvcOptions(options =>
 {
-    // Blank medicine rows and the edit-doctor form post empty text; without this, .NET would treat
+    // Blank medicine rows and the edit-doctor form post empty text. Otherwise .NET would treat
     // every non-nullable string in the view models as "required".
     options.SuppressImplicitRequiredAttributeForNonNullableReferenceTypes = true;
     options.Filters.Add(new Microsoft.AspNetCore.Mvc.ResponseCacheAttribute
@@ -51,7 +53,7 @@ builder.Services.AddTransient<BearerTokenHandler>();
 builder.Services.AddScoped<PatientApiClient>();
 builder.Services.AddHttpClient("ClinicApi", client =>
 {
-    client.BaseAddress = new Uri("https://localhost:7232/");
+    client.BaseAddress = new Uri(builder.Configuration["Clinic:ApiUrl"] ?? "https://localhost:7232/");
     client.Timeout = TimeSpan.FromSeconds(5);
 }).AddHttpMessageHandler<BearerTokenHandler>();
 var app = builder.Build();

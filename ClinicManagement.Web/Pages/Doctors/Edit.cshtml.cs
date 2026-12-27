@@ -50,6 +50,6 @@ public class EditModel(PatientApiClient api) : ClinicPage(api)
     private async Task LoadOptionsAsync()
     {
         var r = await Api.SendAsync<List<StaffOptionVm>>(HttpMethod.Get, "api/doctors/staff-options");
-        if (r.Success && r.Data is not null) StaffOptions = r.Data;
+        if (r.Success && r.Data is not null) StaffOptions = r.Data; else ShowErrors(r);
     }
 }

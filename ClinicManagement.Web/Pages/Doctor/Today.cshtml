@@ -3,17 +3,38 @@
 @using ClinicManagement.Web.Models
 @{ ViewData["Title"] = "My queue"; }
 
-<h1>My queue today</h1>
+<h1>My queue</h1>
 <div asp-validation-summary="All" class="alert alert-danger"></div>
+@if (Model.EarlierDates.Count > 0)
+{
+    <div class="alert alert-warning">
+        Review unfinished visits from previous days.
+        @foreach (var day in Model.EarlierDates)
+        {
+            <a asp-page="Today" asp-route-date="@day.ToString("yyyy-MM-dd")">@day.ToString("dd MMM yyyy")</a>
+        }
+    </div>
+}
 
+<form method="get" class="visit-actions mb-3">
+    <label asp-for="Date">Visit date</label>
+    <input type="date" asp-for="Date" class="form-control w-auto" />
+    <button class="btn btn-secondary">Show visits</button>
+    <a asp-page="Today">Today</a>
+    <a asp-page="/Doctors/Availability">My hours</a>
+</form>
+@if ((Model.Date ?? Fmt.Today) == Fmt.Today)
+{
 <form method="post" asp-page-handler="CallNext" class="mb-3">
-    <button class="btn btn-success btn-lg" type="submit">Call next patient</button>
+    <button disabled="@(!Model.Queue.Any(w => w.Status == "Waiting") || Model.Queue.Any(w => w.Status is "Called" or "InConsultation"))" class="btn btn-success btn-lg" type="submit">Call next patient</button>
     <a asp-page="Today" class="btn btn-outline-secondary btn-lg">Refresh</a>
 </form>
+}
 
 @if (Model.Queue.Count == 0) { <p>Nobody has checked in yet.</p> }
 else
 {
+    <div class="table-responsive" tabindex="0" role="region" aria-label="Scrollable records">
     <table class="table align-middle">
         <thead><tr><th>Token</th><th>Patient</th><th>Arrived</th><th>Status</th><th></th></tr></thead>
         <tbody>
@@ -23,9 +44,13 @@ else
                 <td><strong>@w.TokenNumber</strong></td>
                 <td>@w.PatientName</td>
                 <td>@Fmt.Local(w.ArrivedAtUtc)</td>
-                <td><span class="badge @Fmt.Badge(w.Status)">@w.Status</span></td>
+                <td><span class="badge @Fmt.Badge(w.Status)">@(w.Status == "InConsultation" ? "In consultation" : w.Status)</span></td>
                 <td>
-                    @if (w.Status == "Called")
+                    @if (w.VisitDate < Fmt.Today && w.Status is "Called" or "Waiting" or "Absent")
+                    {
+                        <span>Ask reception to resolve this visit.</span>
+                    }
+                    else if (w.Status == "Called" && w.VisitDate == Fmt.Today)
                     {
                         <form method="post" asp-page-handler="Start" class="d-inline">
                             <input type="hidden" name="id" value="@w.Id" />
@@ -33,7 +58,7 @@ else
                         </form>
                         <form method="post" asp-page-handler="Absent" class="d-inline">
                             <input type="hidden" name="id" value="@w.Id" /><input type="hidden" name="rowVersion" value="@w.RowVersion" />
-                            <button class="btn btn-sm btn-outline-warning" type="submit">Not here</button>
+                            <button class="btn btn-sm btn-outline-warning" type="submit">Mark absent</button>
                         </form>
                     }
                     else if (w.Status == "InConsultation" && w.ConsultationId is not null)
@@ -42,6 +67,7 @@ else
                     }
                     else if (w.Status == "Completed" && w.ConsultationId is not null)
                     {
+                        <a asp-page="Consultation" asp-route-id="@w.ConsultationId">Review</a>
                         <a asp-page="Prescription" asp-route-id="@w.ConsultationId" target="_blank">Prescription</a>
                     }
                 </td>
@@ -49,4 +75,5 @@ else
         }
         </tbody>
     </table>
+    </div>
 }

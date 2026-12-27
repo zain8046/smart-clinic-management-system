@@ -55,13 +55,15 @@ internal static class DoctorTransaction
                 await SafeRollbackAsync(tx);
                 db.ChangeTracker.Clear();
                 return OpResult<T>.Fail(Outcome.Conflict,
-                    "The queue changed at the same moment. Refresh the page and try again.");
+                    "A conflicting record already exists. Refresh and try again.");
             }
-            catch (Exception ex) when (IsDeadlock(ex) && attempt < MaxAttempts)
+            catch (Exception ex) when (IsDeadlock(ex))
             {
                 // SQL Server chose this transaction as a deadlock victim. Try again a limited number of times.
                 await SafeRollbackAsync(tx);
                 db.ChangeTracker.Clear();
+                if (attempt >= MaxAttempts)
+                    return OpResult<T>.Fail(Outcome.Conflict, "The clinic is busy. Refresh and retry.");
             }
             catch
             {

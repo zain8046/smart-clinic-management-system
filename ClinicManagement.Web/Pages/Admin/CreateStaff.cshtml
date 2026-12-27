@@ -1,5 +1,6 @@
 @page
 @model ClinicManagement.Web.Pages.Admin.CreateStaffModel
+@{ ViewData["Title"] = "Create staff"; }
 <h1>Create staff account</h1>
 @if (Model.Message is not null) { <p class="alert alert-success">@Model.Message</p> }
 <div asp-validation-summary="All" class="text-danger"></div>
@@ -10,6 +11,7 @@
     <input asp-for="Input.Email" class="form-control" />
     <label asp-for="Input.Password">Initial password</label>
     <input asp-for="Input.Password" type="password" class="form-control" autocomplete="new-password" />
+    <div class="form-text">Use at least 10 characters with uppercase, lowercase, a number and a symbol.</div>
     <label asp-for="Input.Role">Staff role</label>
     <select asp-for="Input.Role" class="form-select">
         <option value="">Choose a role</option>
@@ -19,4 +21,5 @@
     </select>
     <button class="btn btn-primary mt-3">Create account</button>
 </form>
+<p class="mt-4">After creating a doctor account, <a asp-page="/Doctors/Edit">link its doctor profile</a> to enable scheduling.</p>
 @section Scripts { <partial name="_ValidationScriptsPartial" /> }

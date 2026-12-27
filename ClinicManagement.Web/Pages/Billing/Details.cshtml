@@ -16,14 +16,14 @@
 
     @if (i.Status == "Unpaid")
     {
-        <form method="post" asp-page-handler="Pay" class="col-md-6">
+        <form method="post" asp-page-handler="Pay" class="mb-3">
             <input type="hidden" name="amount" value="@i.Amount.ToString(System.Globalization.CultureInfo.InvariantCulture)" />
             <input type="hidden" name="rowVersion" value="@i.RowVersion" />
             <div class="mb-3">
                 <label asp-for="Method" class="form-label">Payment method</label>
                 <select asp-for="Method" class="form-select">
                     <option value="Cash">Cash</option>
-                    <option value="ManualElectronic">Manual electronic (recorded by hand)</option>
+                    <option value="ManualElectronic">Electronic transfer received</option>
                 </select>
             </div>
             <button class="btn btn-success" type="submit">Record full payment of @Fmt.Money(i.Amount)</button>

@@ -14,15 +14,18 @@ public class QueueService(IQueueRepository queue, IDoctorRepository doctors, ICl
     public Task<OpResult<WalkInDto>> CheckInAsync(string userId, CheckInDto input) =>
         queue.CheckInAsync(input.PatientId, input.DoctorId, userId);
 
-    public async Task<OpResult<List<WalkInDto>>> GetQueueAsync(string userId, bool isDoctor, DateOnly? date, int? doctorId)
+    public async Task<OpResult<List<WalkInDto>>> GetQueueAsync(string userId, bool isDoctor, DateOnly? date, int? doctorId, bool earlierOpen)
     {
         if (isDoctor)
         {
             // A doctor is restricted to their own queue, whatever doctorId was sent.
-            doctorId = await doctors.GetDoctorIdByUserIdAsync(userId);
+            var ownId = await doctors.GetDoctorIdByUserIdAsync(userId);
+            if (doctorId.HasValue && doctorId != ownId)
+                return OpResult<List<WalkInDto>>.Fail(Outcome.Forbidden, "Only your own queue is available.");
+            doctorId = ownId;
             if (doctorId is null) return OpResult<List<WalkInDto>>.Fail(Outcome.Forbidden, NoProfile);
         }
-        var rows = await queue.GetQueueAsync(date ?? clock.Today, doctorId);
+        var rows = await queue.GetQueueAsync(earlierOpen ? clock.Today : date ?? clock.Today, doctorId, earlierOpen);
         return OpResult<List<WalkInDto>>.Ok(rows, "Queue retrieved successfully.");
     }
 
@@ -47,5 +50,5 @@ public class QueueService(IQueueRepository queue, IDoctorRepository doctors, ICl
         queue.CancelAsync(walkInId, userId, input.Reason.Trim(), input.RowVersion);
 
     public Task<OpResult<int>> CloseDayAsync(string userId, CloseDayDto input) =>
-        queue.CloseDayAsync(input.DoctorId, userId);
+        queue.CloseDayAsync(input.DoctorId, userId, input.VisitDate);
 }

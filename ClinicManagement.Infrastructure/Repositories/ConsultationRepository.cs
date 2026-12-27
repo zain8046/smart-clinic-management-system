@@ -29,7 +29,7 @@ public class ConsultationRepository(ClinicDbContext db, IClinicClock clock) : IC
             if (visit.Consultation is not null)
                 return OpResult<ConsultationDto>.Ok((await LoadAsync(visit.Consultation.Id))!, "Consultation already started.");
 
-            if (visit.Status != WalkInStatus.Called)
+            if (visit.Status != WalkInStatus.Called || visit.VisitDate != clock.Today)
                 return OpResult<ConsultationDto>.Fail(Outcome.Conflict, "Only a patient who has been called can be started.");
 
             var now = clock.UtcNow;
@@ -62,7 +62,7 @@ public class ConsultationRepository(ClinicDbContext db, IClinicClock clock) : IC
     {
         var current = await db.Consultations.AsNoTracking()
             .Where(c => c.Id == consultationId)
-            .Select(c => new { c.WalkIn!.PatientId, c.WalkIn.DoctorId })
+            .Select(c => new { c.WalkIn!.PatientId, c.WalkIn.DoctorId, c.StartedAtUtc })
             .FirstOrDefaultAsync();
         if (current is null) return OpResult<List<HistoryItemDto>>.Fail(Outcome.NotFound, "Consultation not found.");
         if (current.DoctorId != doctorId) return OpResult<List<HistoryItemDto>>.Fail(Outcome.Forbidden, NotYours);
@@ -71,12 +71,12 @@ public class ConsultationRepository(ClinicDbContext db, IClinicClock clock) : IC
         var items = await (from c in db.Consultations.AsNoTracking()
                            where c.WalkIn!.PatientId == current.PatientId
                                  && c.Status == ConsultationStatus.Completed
-                                 && c.Id != consultationId
+                                 && c.CompletedAtUtc <= current.StartedAtUtc && c.Id != consultationId
                            orderby c.CompletedAtUtc descending
                            select new HistoryItemDto
                            {
                                ConsultationId = c.Id,
-                               VisitDate = c.WalkIn.VisitDate,
+                               VisitDate = c.WalkIn!.VisitDate,
                                DoctorName = db.Users.Where(u => u.Id == c.WalkIn.Doctor!.UserId).Select(u => u.FullName).FirstOrDefault() ?? "",
                                Complaint = c.Complaint,
                                Findings = c.Findings,
@@ -92,8 +92,9 @@ public class ConsultationRepository(ClinicDbContext db, IClinicClock clock) : IC
                 .OrderBy(p => p.SortOrder)
                 .Select(p => new { p.ConsultationId, Dto = new MedicineDto { MedicineName = p.MedicineName, Dose = p.Dose, Frequency = p.Frequency, Duration = p.Duration, Instructions = p.Instructions } })
                 .ToListAsync();
+            var byVisit = medicines.ToLookup(m => m.ConsultationId, m => m.Dto);
             foreach (var item in items)
-                item.Medicines = medicines.Where(m => m.ConsultationId == item.ConsultationId).Select(m => m.Dto).ToList();
+                item.Medicines = byVisit[item.ConsultationId].ToList();
         }
         return OpResult<List<HistoryItemDto>>.Ok(items, "History retrieved successfully.");
     }
@@ -109,6 +110,9 @@ public class ConsultationRepository(ClinicDbContext db, IClinicClock clock) : IC
             if (c.WalkIn!.DoctorId != doctorId) return OpResult<ConsultationDto>.Fail(Outcome.Forbidden, NotYours);
             if (c.Status != ConsultationStatus.Draft)
                 return OpResult<ConsultationDto>.Fail(Outcome.Conflict, "A completed consultation is read-only.");
+
+            if (input.Medicines.Any(m => m is null))
+                return OpResult<ConsultationDto>.Fail(Outcome.BadRequest, "Remove empty medicine entries.");
 
             // If the screen is older than the saved record, EF throws on SaveChanges and we answer 409.
             db.Entry(c).Property(x => x.RowVersion).OriginalValue = input.RowVersion;
@@ -143,7 +147,7 @@ public class ConsultationRepository(ClinicDbContext db, IClinicClock clock) : IC
 
     // One transaction: consultation -> Completed, visit -> Completed, invoice created.
     // If any step fails, none of them happens.
-    public Task<OpResult<CompleteResultDto>> CompleteAsync(int doctorId, int consultationId) =>
+    public Task<OpResult<CompleteResultDto>> CompleteAsync(int doctorId, int consultationId, byte[] rowVersion) =>
         DoctorTransaction.RunAsync(db, doctorId, async () =>
         {
             var c = await db.Consultations.Include(x => x.WalkIn).FirstOrDefaultAsync(x => x.Id == consultationId);
@@ -156,6 +160,9 @@ public class ConsultationRepository(ClinicDbContext db, IClinicClock clock) : IC
                 var existing = await db.Invoices.AsNoTracking().FirstAsync(i => i.ConsultationId == c.Id);
                 return OpResult<CompleteResultDto>.Ok(ToResult(c.Id, existing), "Consultation was already completed.");
             }
+
+            if (!c.RowVersion.SequenceEqual(rowVersion))
+                return OpResult<CompleteResultDto>.Fail(Outcome.Conflict, "The draft changed. Reload and review it before completing.");
 
             if (c.WalkIn.Status != WalkInStatus.InConsultation)
                 return OpResult<CompleteResultDto>.Fail(Outcome.Conflict, "This visit is not in consultation.");
@@ -206,7 +213,7 @@ public class ConsultationRepository(ClinicDbContext db, IClinicClock clock) : IC
                              PatientGender = c.WalkIn.Patient.Gender,
                              DoctorId = c.WalkIn.DoctorId,
                              DoctorName = db.Users.Where(u => u.Id == c.WalkIn.Doctor!.UserId).Select(u => u.FullName).FirstOrDefault() ?? "",
-                             VisitDate = c.WalkIn.VisitDate,
+                             VisitDate = c.WalkIn!.VisitDate,
                              TokenNumber = c.WalkIn.TokenNumber,
                              Complaint = c.Complaint,
                              Findings = c.Findings,

@@ -4,7 +4,7 @@
 @{ ViewData["Title"] = "Check in"; }
 
 <h1>Check in a patient</h1>
-<p>Search for the patient (register them first if they are new), choose the doctor, then check in.</p>
+<p>Search for a returning patient or <a asp-page="/Patients/Edit">register a new patient</a>.</p>
 <div asp-validation-summary="All" class="alert alert-danger"></div>
 
 <form method="get" class="mb-3 col-md-6">
@@ -15,9 +15,9 @@
     </div>
 </form>
 
-@if (!string.IsNullOrWhiteSpace(Model.Term))
+@if ((Model.SelectedPatient != null || !string.IsNullOrWhiteSpace(Model.Term)))
 {
-    @if (Model.Patients.Count == 0)
+    @if (Model.Patients.Count == 0 && ViewData.ModelState.IsValid)
     {
         <p>No match. <a asp-page="/Patients/Edit">Register a new patient</a>.</p>
     }
@@ -27,28 +27,36 @@
     }
     else
     {
-        <table class="table align-middle">
-            <thead><tr><th>ID</th><th>Name</th><th>Phone</th><th>Doctor</th><th></th></tr></thead>
+        @if (!Model.Doctors.Any(d => d.CanCheckIn))
+        {
+            <p class="alert alert-warning">No doctors are accepting arrivals right now. Check their hours below.</p>
+        }
+        <div class="table-responsive" tabindex="0" role="region" aria-label="Scrollable records">
+    <table class="table align-middle">
+            <thead><tr><th>ID</th><th>Name</th><th>Phone</th><th>Doctor</th></tr></thead>
             <tbody>
             @foreach (var p in Model.Patients)
             {
                 <tr>
                     <td>@p.Id</td><td>@p.FullName</td><td>@p.Phone</td>
-                    <td colspan="2">
+                    <td>
                         <form method="post" class="d-flex gap-2">
                             <input type="hidden" name="patientId" value="@p.Id" />
-                            <select name="doctorId" class="form-select">
+                            <input type="hidden" name="SelectedPatient" value="@p.Id" />
+                            <select required name="doctorId" class="form-select" aria-label="Choose a doctor for @p.FullName">
+                                <option value="">Choose a doctor</option>
                                 @foreach (var d in Model.Doctors)
                                 {
-                                    <option value="@d.Id">@d.FullName, @d.Specialty (@(d.TodayStart is null ? "no hours today" : $"{Fmt.Time(d.TodayStart)}-{Fmt.Time(d.TodayEnd)}"), @d.TodayWaiting waiting)</option>
+                                    <option value="@d.Id" disabled="@(!d.CanCheckIn)">@(d.CanCheckIn ? "" : "Closed · ")@d.FullName, @d.Specialty (@(d.TodayStart is null ? "no hours today" : $"{Fmt.Time(d.TodayStart)}-{Fmt.Time(d.TodayEnd)}"), @d.TodayWaiting waiting)</option>
                                 }
                             </select>
-                            <button class="btn btn-success text-nowrap" type="submit">Check in</button>
+                            <button disabled="@(!Model.Doctors.Any(d => d.CanCheckIn))" class="btn btn-success text-nowrap" type="submit">Check in</button>
                         </form>
                     </td>
                 </tr>
             }
             </tbody>
         </table>
+    </div>
     }
 }

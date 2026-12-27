@@ -38,5 +38,5 @@ public class PayDto
 {
     [Range(typeof(decimal), "0", "1000000")] public decimal Amount { get; set; }
     public PaymentMethod Method { get; set; }
-    [Required] public byte[] RowVersion { get; set; } = Array.Empty<byte>();
+    [Required, MinLength(8), MaxLength(8)] public byte[] RowVersion { get; set; } = Array.Empty<byte>();
 }

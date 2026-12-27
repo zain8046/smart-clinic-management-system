@@ -80,19 +80,22 @@ public class PatientService : IPatientService
         return ApiResponse<PatientDto>.CreateSuccess(resultDto, "Patient updated successfully.");
     }
 
-    public async Task<ApiResponse<bool>> DeletePatientAsync(int id)
+    public async Task<OpResult<bool>> DeletePatientAsync(int id)
     {
         var patient = await _patientRepository.GetByIdAsync(id);
 
         if (patient is null)
         {
-            return ApiResponse<bool>.CreateFailure("Patient not found.");
+            return OpResult<bool>.Fail(Outcome.NotFound, "Patient not found.");
         }
+
+        if (await _patientRepository.HasVisitsAsync(id))
+            return OpResult<bool>.Fail(Outcome.Conflict, "This patient has a visit history and cannot be deleted.");
 
         _patientRepository.Delete(patient);
 
         await _patientRepository.SaveChangesAsync();
 
-        return ApiResponse<bool>.CreateSuccess(true, "Patient deleted successfully.");
+        return OpResult<bool>.Ok(true, "Patient deleted successfully.");
     }
 }

@@ -1,6 +1,6 @@
-@ClinicManagement.API_HostAddress = http://localhost:5028
+@ClinicManagement.API_HostAddress = https://localhost:7232
 
-GET {{ClinicManagement.API_HostAddress}}/weatherforecast/
+GET {{ClinicManagement.API_HostAddress}}/api/clinic-info
 Accept: application/json
 
 ###

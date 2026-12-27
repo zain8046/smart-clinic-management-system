@@ -20,19 +20,20 @@
     </dl>
     @if (User.IsInRole("Admin") || User.IsInRole("Receptionist"))
     {
-        <a asp-page="Edit" asp-route-id="@Model.Patient.Id">Edit profile</a>
+        <a class="btn btn-primary" asp-page="/Reception/CheckIn" asp-route-selectedPatient="@Model.Patient.Id">Check in</a>
+        <a class="btn btn-secondary" asp-page="Edit" asp-route-id="@Model.Patient.Id">Edit profile</a>
     }
     @if (User.IsInRole("Admin"))
     {
         <hr />
-        <h2 class="h5">Delete a disposable test record</h2>
-        <p>This permanently removes this patient. Use only fictional test records.</p>
+        <h2 class="h5">Delete unused patient record</h2>
+        <p>This permanently removes this patient. Patients with visits cannot be deleted.</p>
         <form method="post" asp-page-handler="Delete">
             <input type="hidden" asp-for="Id" />
             <input asp-for="ConfirmDelete" />
-            <label asp-for="ConfirmDelete">I confirm deletion of this test record.</label>
-            <button type="submit" class="btn btn-danger">Delete test record</button>
+            <label asp-for="ConfirmDelete">I confirm deletion of this record.</label>
+            <button type="submit" class="btn btn-danger">Delete record</button>
         </form>
     }
 }
-<p><a asp-page="Index">Back to patients</a></p>
+<p class="mt-3"><a asp-page="Index">Back to patients</a></p>
