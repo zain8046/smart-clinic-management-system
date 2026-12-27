@@ -88,6 +88,7 @@ public class ConsultationVm
     public string PatientName { get; set; } = "";
     public DateTime? PatientDateOfBirth { get; set; }
     public string? PatientGender { get; set; }
+    public string DoctorSpecialty { get; set; } = "";
     public int DoctorId { get; set; }
     public string DoctorName { get; set; } = "";
     public DateOnly VisitDate { get; set; }

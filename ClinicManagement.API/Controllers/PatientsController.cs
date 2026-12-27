@@ -15,14 +15,17 @@ public class PatientsController : ControllerBase
     private readonly IPatientService _service;
     public PatientsController(IPatientService service) { _service = service; }
 
+    // Derive access from the validated JWT. A doctor cannot request another doctor's directory.
+    private string? TreatingUserId => User.IsInRole(ClinicRoles.Doctor) ? this.CurrentUserId() : null;
+
     [HttpGet]
     public async Task<IActionResult> GetAll([FromQuery] string? term)
-        => Ok(await _service.GetAllPatientsAsync(term));
+        => Ok(await _service.GetAllPatientsAsync(term, TreatingUserId));
 
     [HttpGet("{id:int}")]
     public async Task<IActionResult> GetById(int id)
     {
-        var result = await _service.GetPatientByIdAsync(id);
+        var result = await _service.GetPatientByIdAsync(id, TreatingUserId);
         return result.Success ? Ok(result) : NotFound(result);
     }
 

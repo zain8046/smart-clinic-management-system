@@ -6,9 +6,9 @@ namespace ClinicManagement.Application.Interfaces.Services;
 
 public interface IPatientService
 {
-    Task<ApiResponse<IEnumerable<PatientDto>>> GetAllPatientsAsync(string? term = null);
+    Task<ApiResponse<IEnumerable<PatientDto>>> GetAllPatientsAsync(string? term, string? treatingUserId);
 
-    Task<ApiResponse<PatientDto>> GetPatientByIdAsync(int id);
+    Task<ApiResponse<PatientDto>> GetPatientByIdAsync(int id, string? treatingUserId);
 
     Task<ApiResponse<PatientDto>> CreatePatientAsync(PatientSaveDto patientDto);
 

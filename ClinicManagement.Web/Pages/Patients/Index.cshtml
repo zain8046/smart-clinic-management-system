@@ -1,9 +1,19 @@
 @page
 @model ClinicManagement.Web.Pages.Patients.IndexModel
-@{ ViewData["Title"] = "Patients"; }
+@{
+    var doctor = User.IsInRole("Doctor");
+    ViewData["Title"] = doctor ? "My patients" : "Patients";
+}
 
-<h1>Patients</h1>
-<p>Search before registering a returning patient.</p>
+<h1>@ViewData["Title"]</h1>
+@if (doctor)
+{
+    <p>Patients appear here after you complete a consultation. For current visits, open <a asp-page="/Doctor/Today">My queue</a>.</p>
+}
+else
+{
+    <p>Search before registering a returning patient.</p>
+}
 <form method="get" class="mb-3 patient-search">
     <label asp-for="Term">Name, phone or patient ID</label>
     <input asp-for="Term" class="form-control" />
@@ -21,7 +31,7 @@
 }
 else if (Model.Patients.Count == 0)
 {
-    <p>No matching patients.</p>
+    <p>@(doctor && string.IsNullOrWhiteSpace(Model.Term) ? "You have no completed consultations yet." : "No matching patients.")</p>
 }
 else
 {

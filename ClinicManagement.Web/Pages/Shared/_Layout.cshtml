@@ -7,6 +7,7 @@
     <script type="importmap"></script>
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/prescription.css" asp-append-version="true" />
     <link rel="icon" type="image/svg+xml" href="~/clinic.svg" />
 </head>
 @{
@@ -14,7 +15,7 @@
     var page = ViewContext.RouteData.Values["page"]?.ToString() ?? "";
     var doctor = User.IsInRole("Doctor");
     var admin = User.IsInRole("Admin");
-    var links = new List<(string Url, string Label)> { ("/Index", "Overview"), ("/Patients/Index", "Patients") };
+    var links = new List<(string Url, string Label)> { ("/Index", "Overview"), ("/Patients/Index", doctor ? "My patients" : "Patients") };
     if (doctor)
     {
         links.Add(("/Doctor/Today", "My queue"));

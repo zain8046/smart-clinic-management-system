@@ -21,18 +21,18 @@ public class PatientService : IPatientService
         _mapper = mapper;
     }
 
-    public async Task<ApiResponse<IEnumerable<PatientDto>>> GetAllPatientsAsync(string? term = null)
+    public async Task<ApiResponse<IEnumerable<PatientDto>>> GetAllPatientsAsync(string? term, string? treatingUserId)
     {
-        var patients = await _patientRepository.SearchAsync(term);
+        var patients = await _patientRepository.SearchAsync(term, treatingUserId);
 
         var patientDtos = _mapper.Map<IEnumerable<PatientDto>>(patients);
 
         return ApiResponse<IEnumerable<PatientDto>>.CreateSuccess(patientDtos, "Patients retrieved successfully.");
     }
 
-    public async Task<ApiResponse<PatientDto>> GetPatientByIdAsync(int id)
+    public async Task<ApiResponse<PatientDto>> GetPatientByIdAsync(int id, string? treatingUserId)
     {
-        var patient = await _patientRepository.GetByIdAsync(id);
+        var patient = await _patientRepository.FindVisibleAsync(id, treatingUserId);
 
         if (patient is null)
         {

@@ -212,6 +212,7 @@ public class ConsultationRepository(ClinicDbContext db, IClinicClock clock) : IC
                              PatientDateOfBirth = c.WalkIn.Patient.DateOfBirth,
                              PatientGender = c.WalkIn.Patient.Gender,
                              DoctorId = c.WalkIn.DoctorId,
+                             DoctorSpecialty = c.WalkIn.Doctor!.Specialty,
                              DoctorName = db.Users.Where(u => u.Id == c.WalkIn.Doctor!.UserId).Select(u => u.FullName).FirstOrDefault() ?? "",
                              VisitDate = c.WalkIn!.VisitDate,
                              TokenNumber = c.WalkIn.TokenNumber,

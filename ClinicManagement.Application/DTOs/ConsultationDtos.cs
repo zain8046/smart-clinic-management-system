@@ -34,6 +34,7 @@ public class ConsultationDto
     public string? PatientGender { get; set; }
     public int DoctorId { get; set; }
     public string DoctorName { get; set; } = string.Empty;
+    public string DoctorSpecialty { get; set; } = string.Empty;
     public DateOnly VisitDate { get; set; }
     public int TokenNumber { get; set; }
     public string? Complaint { get; set; }

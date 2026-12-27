@@ -1,0 +1,54 @@
+.panel:has(.rx-sheet) {
+    max-width: 850px;
+    margin-inline: auto;
+}
+.rx-sheet { overflow-wrap: anywhere; }
+.rx-heading {
+    display: flex;
+    justify-content: space-between;
+    gap: 20px;
+    border-bottom: 3px solid var(--accent);
+    padding-bottom: 22px;
+}
+.rx-heading h1 { margin: 0 0 4px; font-size: 1.85rem; }
+.rx-heading p { color: var(--accent); margin: 0; font-weight: 600; }
+.rx-brand { text-align: right; flex-shrink: 0; }
+.rx-brand strong { display: block; font-size: 1.1rem; }
+.rx-brand span, .rx-signature { color: var(--muted); font-size: .9rem; }
+.rx-sheet dl {
+    display: grid;
+    grid-template-columns: 1.2fr 1fr 1fr;
+    gap: 14px 22px;
+    margin: 0;
+}
+.rx-patient { padding: 20px 0 26px; }
+.rx-sheet dt { font-size: .85rem; margin-bottom: 2px; }
+.rx-sheet dd { margin: 0; }
+.rx-diagnosis, .rx-instructions { grid-column: 1 / -1; }
+.rx-sheet h2 { font-size: 1.22rem; margin: 0; break-after: avoid; }
+.rx-sheet h2 span { font: italic bold 1.7rem Georgia, serif; margin-right: 6px; color: var(--accent); }
+.rx-line { padding: 16px 0; border-bottom: 1px solid var(--line); break-inside: avoid; }
+.rx-line h3 { font-size: 1.1rem; margin-bottom: 10px; }
+.rx-line dd { font-weight: 500; }
+.rx-signature {
+    margin: 0 0 0 auto;
+    width: 190px;
+    padding-top: 56px;
+    text-align: center;
+    break-inside: avoid;
+}
+.rx-signature::before { content: ""; display: block; border-top: 1px solid; margin-bottom: 5px; }
+@media screen and (max-width: 600px) {
+    .rx-heading { flex-direction: column; gap: 12px; }
+    .rx-brand { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; text-align: left; }
+    .rx-sheet dl { grid-template-columns: repeat(2,minmax(0,1fr)); }
+    .rx-patient > div:first-child, .rx-line dl > div:nth-child(3) { grid-column: 1 / -1; }
+}
+@media print {
+    .rx-sheet { font-size: 11pt; color: black; }
+    .rx-heading, .rx-patient > div { break-inside: avoid; }
+    .rx-heading { border-color: black; padding-bottom: 12pt; }
+    .rx-heading p, .rx-sheet dt, .rx-signature, .rx-brand span { color: black; }
+    .rx-sheet dl { gap: 6pt 14pt; }
+    .rx-line { padding-block: 9pt; border-color: #888; }
+}

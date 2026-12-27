@@ -10,30 +10,54 @@
 }
 else if (Model.Consultation is { } c)
 {
-    <div class="print-sheet">
-        <h2>Prescription</h2>
-        <p class="mb-1"><strong>@c.PatientName</strong> @(c.PatientDateOfBirth is null ? "" : $", born {c.PatientDateOfBirth:dd MMM yyyy}") @(c.PatientGender is null ? "" : $", {c.PatientGender}")</p>
-        <p>Date @c.VisitDate.ToString("dd MMM yyyy"), token @c.TokenNumber</p>
-        <p><strong>Diagnosis:</strong> @c.Diagnosis</p>
-        @if (c.Medicines.Count == 0) { <p>No medicines prescribed.</p> }
-        else
+    var name = c.DoctorName.Trim();
+    var doctor = name.StartsWith("Dr.", StringComparison.OrdinalIgnoreCase) ||
+                 name.StartsWith("Dr ", StringComparison.OrdinalIgnoreCase) ? name : $"Dr. {name}";
+    <article class="rx-sheet" aria-label="Prescription">
+        <div class="rx-heading">
+            <div>
+                <h1>@doctor</h1>
+                <p>@c.DoctorSpecialty</p>
+            </div>
+            <div class="rx-brand">
+                <strong><img src="~/clinic.svg" alt="" width="28" height="28" /> Smart Clinic</strong>
+                <span>Prescription #@c.Id</span>
+            </div>
+        </div>
+        <dl class="rx-patient">
+            <div><dt>Patient</dt><dd>@c.PatientName</dd></div>
+            <div><dt>Patient ID</dt><dd>@c.PatientId</dd></div>
+            <div><dt>Visit date</dt><dd>@c.VisitDate.ToString("dd MMM yyyy")</dd></div>
+            <div><dt>Date of birth</dt><dd>@(c.PatientDateOfBirth?.ToString("dd MMM yyyy") ?? "Not recorded")</dd></div>
+            <div><dt>Gender</dt><dd>@(string.IsNullOrWhiteSpace(c.PatientGender) ? "Not recorded" : c.PatientGender)</dd></div>
+            <div><dt>Token</dt><dd>@c.TokenNumber</dd></div>
+            <div class="rx-diagnosis"><dt>Diagnosis</dt><dd>@c.Diagnosis</dd></div>
+        </dl>
+        <h2><span aria-hidden="true">Rx</span> Medicines</h2>
+        @if (c.Medicines.Count == 0)
         {
-            <div class="table-responsive" tabindex="0" role="region" aria-label="Scrollable records">
-    <table class="table table-bordered">
-                <thead><tr><th>Medicine</th><th>Dose</th><th>Frequency</th><th>Duration</th><th>Instructions</th></tr></thead>
-                <tbody>
-                @foreach (var m in c.Medicines)
-                {
-                    <tr><td>@m.MedicineName</td><td>@m.Dose</td><td>@m.Frequency</td><td>@m.Duration</td><td>@m.Instructions</td></tr>
-                }
-                </tbody>
-            </table>
-    </div>
+            <p>No medicines prescribed.</p>
         }
-        <p class="mt-5">Dr. @c.DoctorName</p>
-    </div>
-    <div class="no-print mt-3">
-        <button class="btn btn-primary" onclick="window.print()">Print</button>
+        @for (var i = 0; i < c.Medicines.Count; i++)
+        {
+            var medicine = c.Medicines[i];
+            <section class="rx-line">
+                <h3>@(i + 1). @medicine.MedicineName</h3>
+                <dl>
+                    <div><dt>Dose</dt><dd>@medicine.Dose</dd></div>
+                    <div><dt>Frequency</dt><dd>@medicine.Frequency</dd></div>
+                    <div><dt>Duration</dt><dd>@medicine.Duration</dd></div>
+                    @if (!string.IsNullOrWhiteSpace(medicine.Instructions))
+                    {
+                        <div class="rx-instructions"><dt>Instructions</dt><dd>@medicine.Instructions</dd></div>
+                    }
+                </dl>
+            </section>
+        }
+        <div class="rx-signature">Doctor’s signature</div>
+    </article>
+    <div class="no-print visit-actions mt-4">
+        <button class="btn btn-primary" onclick="window.print()">Print prescription</button>
         <a asp-page="Today" class="btn btn-secondary">Back to queue</a>
     </div>
 }

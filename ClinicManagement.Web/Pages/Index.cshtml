@@ -41,7 +41,7 @@ else
     <div class="panel">
         <h2>@(doctor ? "My work" : "Reception")</h2>
         <a class="task" asp-page="@queue">@(doctor ? "Call or resume a patient" : "Manage today’s queue")</a>
-        <a class="task" asp-page="/Patients/Index">Find a patient</a>
+        <a class="task" asp-page="/Patients/Index">@(doctor ? "My patients" : "Find a patient")</a>
         @if (doctor) { <a class="task" asp-page="/Doctors/Availability">Set working hours</a> }
         else { <a class="task" asp-page="/Billing/Index">Unpaid invoices across all dates (@(Model.Unpaid?.ToString() ?? "—"))</a> }
         @if (User.IsInRole("Admin")) { <a class="task" asp-page="/Doctors/Index">Manage doctor profiles</a> }
