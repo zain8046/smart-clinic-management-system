@@ -1,0 +1,47 @@
+@page
+@model ClinicManagement.Web.Pages.Doctors.AvailabilityModel
+@using ClinicManagement.Web.Models
+@{ ViewData["Title"] = "My working hours"; }
+
+<h1>My working hours</h1>
+<p>Patients can only be checked in for you during these hours. Hours are locked once a patient has checked in for that day.</p>
+<div asp-validation-summary="All" class="alert alert-danger"></div>
+
+<form method="post" asp-page-handler="Add" class="row g-2 align-items-end mb-4">
+    <div class="col-auto"><label asp-for="Input.WorkDate" class="form-label">Date</label><input asp-for="Input.WorkDate" class="form-control" /></div>
+    <div class="col-auto"><label asp-for="Input.StartTime" class="form-label">From</label><input asp-for="Input.StartTime" class="form-control" /></div>
+    <div class="col-auto"><label asp-for="Input.EndTime" class="form-label">To</label><input asp-for="Input.EndTime" class="form-control" /></div>
+    <div class="col-auto"><button class="btn btn-success" type="submit">Add day</button></div>
+</form>
+
+@if (Model.Schedules.Count == 0) { <p>No upcoming working days yet.</p> }
+else
+{
+    <table class="table align-middle">
+        <thead><tr><th>Date</th><th>Hours</th><th></th></tr></thead>
+        <tbody>
+        @foreach (var s in Model.Schedules)
+        {
+            <tr>
+                <td>@s.WorkDate.ToString("ddd dd MMM yyyy")</td>
+                @if (s.HasVisits)
+                {
+                    <td>@Fmt.Time(s.StartTime) - @Fmt.Time(s.EndTime)</td><td class="text-muted">Locked (patients checked in)</td>
+                }
+                else
+                {
+                    <td colspan="2">
+                        <form method="post" asp-page-handler="Edit" class="d-flex gap-2">
+                            <input type="hidden" name="scheduleId" value="@s.Id" />
+                            <input type="hidden" name="workDate" value="@s.WorkDate.ToString("yyyy-MM-dd")" />
+                            <input type="time" name="startTime" value="@s.StartTime.ToString("HH:mm")" class="form-control w-auto" />
+                            <input type="time" name="endTime" value="@s.EndTime.ToString("HH:mm")" class="form-control w-auto" />
+                            <button class="btn btn-outline-primary btn-sm" type="submit">Change hours</button>
+                        </form>
+                    </td>
+                }
+            </tr>
+        }
+        </tbody>
+    </table>
+}

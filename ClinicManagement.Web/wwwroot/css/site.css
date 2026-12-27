@@ -29,3 +29,12 @@ body {
 .form-floating > .form-control-plaintext:focus::placeholder, .form-floating > .form-control:focus::placeholder {
   text-align: start;
 }
+
+/* Module 5: printable token slip, prescription and receipt */
+.print-slip { border: 2px dashed #888; max-width: 320px; padding: 1rem 1.5rem; text-align: center; }
+.print-sheet { max-width: 720px; }
+@media print {
+  .no-print { display: none !important; }
+  body { margin: 0; }
+  .container { max-width: 100%; }
+}

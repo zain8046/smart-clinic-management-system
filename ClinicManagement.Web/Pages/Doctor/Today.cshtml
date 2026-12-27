@@ -1,0 +1,52 @@
+@page
+@model ClinicManagement.Web.Pages.Doctor.TodayModel
+@using ClinicManagement.Web.Models
+@{ ViewData["Title"] = "My queue"; }
+
+<h1>My queue today</h1>
+<div asp-validation-summary="All" class="alert alert-danger"></div>
+
+<form method="post" asp-page-handler="CallNext" class="mb-3">
+    <button class="btn btn-success btn-lg" type="submit">Call next patient</button>
+    <a asp-page="Today" class="btn btn-outline-secondary btn-lg">Refresh</a>
+</form>
+
+@if (Model.Queue.Count == 0) { <p>Nobody has checked in yet.</p> }
+else
+{
+    <table class="table align-middle">
+        <thead><tr><th>Token</th><th>Patient</th><th>Arrived</th><th>Status</th><th></th></tr></thead>
+        <tbody>
+        @foreach (var w in Model.Queue)
+        {
+            <tr>
+                <td><strong>@w.TokenNumber</strong></td>
+                <td>@w.PatientName</td>
+                <td>@Fmt.Local(w.ArrivedAtUtc)</td>
+                <td><span class="badge @Fmt.Badge(w.Status)">@w.Status</span></td>
+                <td>
+                    @if (w.Status == "Called")
+                    {
+                        <form method="post" asp-page-handler="Start" class="d-inline">
+                            <input type="hidden" name="id" value="@w.Id" />
+                            <button class="btn btn-sm btn-primary" type="submit">Start consultation</button>
+                        </form>
+                        <form method="post" asp-page-handler="Absent" class="d-inline">
+                            <input type="hidden" name="id" value="@w.Id" /><input type="hidden" name="rowVersion" value="@w.RowVersion" />
+                            <button class="btn btn-sm btn-outline-warning" type="submit">Not here</button>
+                        </form>
+                    }
+                    else if (w.Status == "InConsultation" && w.ConsultationId is not null)
+                    {
+                        <a asp-page="Consultation" asp-route-id="@w.ConsultationId" class="btn btn-sm btn-primary">Continue</a>
+                    }
+                    else if (w.Status == "Completed" && w.ConsultationId is not null)
+                    {
+                        <a asp-page="Prescription" asp-route-id="@w.ConsultationId" target="_blank">Prescription</a>
+                    }
+                </td>
+            </tr>
+        }
+        </tbody>
+    </table>
+}

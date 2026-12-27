@@ -1,0 +1,21 @@
+@page
+@model ClinicManagement.Web.Pages.Reception.TokenModel
+@using ClinicManagement.Web.Models
+@{ ViewData["Title"] = "Token"; }
+
+@if (Model.Visit is null) { <p class="alert alert-warning">Visit not found.</p> }
+else
+{
+    <div class="print-slip">
+        <p class="text-muted mb-0">Your token</p>
+        <div class="display-1 fw-bold">@Model.Visit.TokenNumber</div>
+        <p class="mb-0">@Model.Visit.PatientName</p>
+        <p class="mb-0">@Model.Visit.DoctorName</p>
+        <p>@Model.Visit.VisitDate.ToString("dd MMM yyyy"), arrived @Fmt.Local(Model.Visit.ArrivedAtUtc)</p>
+    </div>
+    <div class="no-print mt-3">
+        <button class="btn btn-primary" onclick="window.print()">Print</button>
+        <a asp-page="CheckIn" class="btn btn-secondary">Next patient</a>
+        <a asp-page="Today" class="btn btn-outline-secondary">Queue</a>
+    </div>
+}

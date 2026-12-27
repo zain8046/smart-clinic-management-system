@@ -10,7 +10,7 @@
     <link rel="stylesheet" href="~/ClinicManagement.Web.styles.css" asp-append-version="true" />
 </head>
 <body>
-    <header>
+    <header class="no-print">
         <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-light bg-white border-bottom box-shadow mb-3">
             <div class="container">
                 <a class="navbar-brand" asp-area="" asp-page="/Index">ClinicManagement.Web</a>
@@ -26,6 +26,18 @@
                             @if (User.IsInRole("Admin"))
                             {
                                 <li class="nav-item"><a class="nav-link" asp-page="/Admin/CreateStaff">Create staff</a></li>
+                                <li class="nav-item"><a class="nav-link" asp-page="/Doctors/Index">Doctors</a></li>
+                            }
+                            @if (User.IsInRole("Admin") || User.IsInRole("Receptionist"))
+                            {
+                                <li class="nav-item"><a class="nav-link" asp-page="/Reception/CheckIn">Check in</a></li>
+                                <li class="nav-item"><a class="nav-link" asp-page="/Reception/Today">Queue</a></li>
+                                <li class="nav-item"><a class="nav-link" asp-page="/Billing/Index">Billing</a></li>
+                            }
+                            @if (User.IsInRole("Doctor"))
+                            {
+                                <li class="nav-item"><a class="nav-link" asp-page="/Doctor/Today">My queue</a></li>
+                                <li class="nav-item"><a class="nav-link" asp-page="/Doctors/Availability">My hours</a></li>
                             }
                             <li class="nav-item">
                                 <form method="post" asp-page="/Account/Logout">
@@ -52,11 +64,13 @@
     </header>
     <div class="container">
         <main role="main" class="pb-3">
+            @if (TempData["Flash"] is string flash) { <div class="alert alert-success no-print">@flash</div> }
+            @if (TempData["Error"] is string error) { <div class="alert alert-danger no-print">@error</div> }
             @RenderBody()
         </main>
     </div>
 
-    <footer class="border-top footer text-muted">
+    <footer class="border-top footer text-muted no-print">
         <div class="container">
             &copy; 2026 - ClinicManagement.Web - <a asp-area="" asp-page="/Privacy">Privacy</a>
         </div>

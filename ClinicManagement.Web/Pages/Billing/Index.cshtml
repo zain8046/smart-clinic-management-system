@@ -1,0 +1,35 @@
+@page
+@model ClinicManagement.Web.Pages.Billing.IndexModel
+@using ClinicManagement.Web.Models
+@{ ViewData["Title"] = "Billing"; }
+
+<h1>Billing</h1>
+<div asp-validation-summary="All" class="alert alert-danger"></div>
+<form method="get" class="d-flex gap-2 mb-3">
+    <select asp-for="Status" class="form-select w-auto">
+        <option value="Unpaid">Unpaid</option>
+        <option value="Paid">Paid</option>
+        <option value="">All</option>
+    </select>
+    <button class="btn btn-primary" type="submit">Show</button>
+</form>
+
+@if (Model.Invoices.Count == 0) { <p>No invoices.</p> }
+else
+{
+    <table class="table align-middle">
+        <thead><tr><th>Invoice</th><th>Patient</th><th>Doctor</th><th>Visit</th><th class="text-end">Amount</th><th>Status</th><th></th></tr></thead>
+        <tbody>
+        @foreach (var i in Model.Invoices)
+        {
+            <tr>
+                <td>#@i.Id</td><td>@i.PatientName</td><td>@i.DoctorName</td>
+                <td>@i.VisitDate.ToString("dd MMM yyyy"), token @i.TokenNumber</td>
+                <td class="text-end">@Fmt.Money(i.Amount)</td>
+                <td><span class="badge @Fmt.Badge(i.Status)">@i.Status</span></td>
+                <td><a asp-page="Details" asp-route-id="@i.Id">@(i.Status == "Unpaid" ? "Take payment" : "Open")</a></td>
+            </tr>
+        }
+        </tbody>
+    </table>
+}

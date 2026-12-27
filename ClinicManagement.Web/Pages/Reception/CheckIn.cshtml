@@ -1,0 +1,54 @@
+@page
+@model ClinicManagement.Web.Pages.Reception.CheckInModel
+@using ClinicManagement.Web.Models
+@{ ViewData["Title"] = "Check in"; }
+
+<h1>Check in a patient</h1>
+<p>Search for the patient (register them first if they are new), choose the doctor, then check in.</p>
+<div asp-validation-summary="All" class="alert alert-danger"></div>
+
+<form method="get" class="mb-3 col-md-6">
+    <label asp-for="Term" class="form-label">Name, phone or patient ID</label>
+    <div class="input-group">
+        <input asp-for="Term" class="form-control" />
+        <button class="btn btn-primary" type="submit">Search</button>
+    </div>
+</form>
+
+@if (!string.IsNullOrWhiteSpace(Model.Term))
+{
+    @if (Model.Patients.Count == 0)
+    {
+        <p>No match. <a asp-page="/Patients/Edit">Register a new patient</a>.</p>
+    }
+    else if (Model.Doctors.Count == 0)
+    {
+        <p class="alert alert-warning">No active doctors. An Admin must add a doctor profile first.</p>
+    }
+    else
+    {
+        <table class="table align-middle">
+            <thead><tr><th>ID</th><th>Name</th><th>Phone</th><th>Doctor</th><th></th></tr></thead>
+            <tbody>
+            @foreach (var p in Model.Patients)
+            {
+                <tr>
+                    <td>@p.Id</td><td>@p.FullName</td><td>@p.Phone</td>
+                    <td colspan="2">
+                        <form method="post" class="d-flex gap-2">
+                            <input type="hidden" name="patientId" value="@p.Id" />
+                            <select name="doctorId" class="form-select">
+                                @foreach (var d in Model.Doctors)
+                                {
+                                    <option value="@d.Id">@d.FullName, @d.Specialty (@(d.TodayStart is null ? "no hours today" : $"{Fmt.Time(d.TodayStart)}-{Fmt.Time(d.TodayEnd)}"), @d.TodayWaiting waiting)</option>
+                                }
+                            </select>
+                            <button class="btn btn-success text-nowrap" type="submit">Check in</button>
+                        </form>
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    }
+}

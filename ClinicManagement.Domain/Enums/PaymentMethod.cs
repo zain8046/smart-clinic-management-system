@@ -1,10 +1,8 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Text;
+﻿namespace ClinicManagement.Domain.Enums;
 
-namespace ClinicManagement.Domain.Enums
+public enum PaymentMethod
 {
-    internal class PaymentMethod
-    {
-    }
+    Cash = 1,
+    // Money already received outside the system (bank app, mobile wallet). No gateway is involved.
+    ManualElectronic = 2
 }

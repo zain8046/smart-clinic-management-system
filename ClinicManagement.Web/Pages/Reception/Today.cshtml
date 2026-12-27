@@ -1,0 +1,70 @@
+@page
+@model ClinicManagement.Web.Pages.Reception.TodayModel
+@using ClinicManagement.Web.Models
+@{ ViewData["Title"] = "Queue"; }
+
+<h1>Queue</h1>
+<div asp-validation-summary="All" class="alert alert-danger"></div>
+
+<form method="get" class="row g-2 align-items-end mb-3">
+    <div class="col-auto"><label asp-for="Date" class="form-label">Date (blank = today)</label><input asp-for="Date" class="form-control" /></div>
+    <div class="col-auto">
+        <label asp-for="DoctorId" class="form-label">Doctor</label>
+        <select asp-for="DoctorId" class="form-select">
+            <option value="">All doctors</option>
+            @foreach (var d in Model.Doctors) { <option value="@d.Id">@d.FullName</option> }
+        </select>
+    </div>
+    <div class="col-auto"><button class="btn btn-primary" type="submit">Show</button></div>
+    <div class="col-auto ms-auto"><a asp-page="CheckIn" class="btn btn-success">Check in a patient</a></div>
+</form>
+
+@if (Model.Queue.Count == 0) { <p>Nobody in the queue.</p> }
+else
+{
+    <table class="table align-middle">
+        <thead><tr><th>Token</th><th>Patient</th><th>Doctor</th><th>Arrived</th><th>Status</th><th>Actions</th></tr></thead>
+        <tbody>
+        @foreach (var w in Model.Queue)
+        {
+            <tr>
+                <td><strong>@w.TokenNumber</strong></td>
+                <td>@w.PatientName</td><td>@w.DoctorName</td>
+                <td>@Fmt.Local(w.ArrivedAtUtc)</td>
+                <td><span class="badge @Fmt.Badge(w.Status)">@w.Status</span>
+                    @if (!string.IsNullOrEmpty(w.CancellationReason)) { <div class="small text-muted">@w.CancellationReason</div> }
+                </td>
+                <td>
+                    <a asp-page="Token" asp-route-id="@w.Id" asp-route-date="@w.VisitDate.ToString("yyyy-MM-dd")" target="_blank">Token slip</a>
+                    @if (w.Status == "Absent")
+                    {
+                        <form method="post" asp-page-handler="Rejoin" class="d-inline">
+                            <input type="hidden" name="id" value="@w.Id" /><input type="hidden" name="rowVersion" value="@w.RowVersion" />
+                            <input type="hidden" name="Date" value="@Model.Date?.ToString("yyyy-MM-dd")" />
+                            <button class="btn btn-sm btn-outline-primary" type="submit">Patient is back</button>
+                        </form>
+                    }
+                    @if (w.Status is "Waiting" or "Called" or "Absent")
+                    {
+                        <form method="post" asp-page-handler="Cancel" class="d-inline-flex gap-1">
+                            <input type="hidden" name="id" value="@w.Id" /><input type="hidden" name="rowVersion" value="@w.RowVersion" />
+                            <input type="hidden" name="Date" value="@Model.Date?.ToString("yyyy-MM-dd")" />
+                            <input name="reason" class="form-control form-control-sm" placeholder="Reason" minlength="3" maxlength="250" required />
+                            <button class="btn btn-sm btn-outline-danger" type="submit">Cancel</button>
+                        </form>
+                    }
+                </td>
+            </tr>
+        }
+        </tbody>
+    </table>
+}
+
+@if (Model.DoctorId is not null)
+{
+    <form method="post" asp-page-handler="CloseDay" class="mt-3">
+        <input type="hidden" name="doctorId" value="@Model.DoctorId" />
+        <input type="hidden" name="Date" value="@Model.Date?.ToString("yyyy-MM-dd")" />
+        <button class="btn btn-outline-secondary" type="submit">Close today for this doctor (cancels everyone still waiting or absent)</button>
+    </form>
+}

@@ -1,0 +1,82 @@
+@page "{id:int}"
+@model ClinicManagement.Web.Pages.Doctor.ConsultationModel
+@using ClinicManagement.Web.Models
+@{ ViewData["Title"] = "Consultation"; }
+
+<div asp-validation-summary="All" class="alert alert-danger"></div>
+
+@if (Model.Consultation is not null)
+{
+    var c = Model.Consultation;
+    <h1>@c.PatientName <small class="text-muted fs-5">Token @c.TokenNumber, @c.VisitDate.ToString("dd MMM yyyy")</small></h1>
+    <p>
+        @(c.PatientDateOfBirth is null ? "" : $"Born {c.PatientDateOfBirth:dd MMM yyyy}. ") @c.PatientGender
+        <span class="badge @Fmt.Badge(c.Status)">@c.Status</span>
+    </p>
+
+    <div class="row">
+        <div class="col-lg-7">
+            @if (Model.ReadOnly)
+            {
+                <dl>
+                    <dt>Complaint</dt><dd>@c.Complaint</dd>
+                    <dt>Findings</dt><dd>@c.Findings</dd>
+                    <dt>Diagnosis</dt><dd>@c.Diagnosis</dd>
+                    <dt>Notes</dt><dd>@c.Notes</dd>
+                </dl>
+                <a asp-page="Prescription" asp-route-id="@c.Id" class="btn btn-primary" target="_blank">Prescription</a>
+                <a asp-page="Today" class="btn btn-secondary">Back to queue</a>
+            }
+            else
+            {
+                <form method="post">
+                    <input type="hidden" asp-for="Input.RowVersion" />
+                    <div class="mb-3"><label asp-for="Input.Complaint" class="form-label">Complaint</label><textarea asp-for="Input.Complaint" class="form-control" rows="2"></textarea></div>
+                    <div class="mb-3"><label asp-for="Input.Findings" class="form-label">Findings</label><textarea asp-for="Input.Findings" class="form-control" rows="2"></textarea></div>
+                    <div class="mb-3"><label asp-for="Input.Diagnosis" class="form-label">Diagnosis</label><textarea asp-for="Input.Diagnosis" class="form-control" rows="2"></textarea></div>
+                    <div class="mb-3"><label asp-for="Input.Notes" class="form-label">Notes</label><textarea asp-for="Input.Notes" class="form-control" rows="2"></textarea></div>
+
+                    <h5>Medicines</h5>
+                    <p class="small text-muted">Leave unused rows empty.</p>
+                    <div class="table-responsive">
+                    <table class="table table-sm">
+                        <thead><tr><th>Medicine</th><th>Dose</th><th>Frequency</th><th>Duration</th><th>Instructions</th></tr></thead>
+                        <tbody>
+                        @for (var i = 0; i < Model.Input.Medicines.Count; i++)
+                        {
+                            <tr>
+                                <td><input asp-for="Input.Medicines[i].MedicineName" class="form-control form-control-sm" maxlength="150" /></td>
+                                <td><input asp-for="Input.Medicines[i].Dose" class="form-control form-control-sm" maxlength="80" /></td>
+                                <td><input asp-for="Input.Medicines[i].Frequency" class="form-control form-control-sm" maxlength="80" /></td>
+                                <td><input asp-for="Input.Medicines[i].Duration" class="form-control form-control-sm" maxlength="80" /></td>
+                                <td><input asp-for="Input.Medicines[i].Instructions" class="form-control form-control-sm" maxlength="250" /></td>
+                            </tr>
+                        }
+                        </tbody>
+                    </table>
+                    </div>
+                    <button class="btn btn-outline-primary" type="submit" asp-page-handler="Save">Save draft</button>
+                    <button class="btn btn-success" type="submit" asp-page-handler="Complete">Complete and bill</button>
+                    <a asp-page="Today" class="btn btn-secondary">Back to queue</a>
+                </form>
+            }
+        </div>
+
+        <div class="col-lg-5">
+            <h5>Earlier visits</h5>
+            @if (Model.History.Count == 0) { <p class="text-muted">No earlier completed visits.</p> }
+            @foreach (var h in Model.History)
+            {
+                <div class="card mb-2"><div class="card-body py-2">
+                    <div class="fw-semibold">@h.VisitDate.ToString("dd MMM yyyy") <span class="text-muted">@h.DoctorName</span></div>
+                    <div class="small"><strong>Complaint:</strong> @h.Complaint</div>
+                    <div class="small"><strong>Diagnosis:</strong> @h.Diagnosis</div>
+                    @if (h.Medicines.Count > 0)
+                    {
+                        <div class="small"><strong>Medicines:</strong> @string.Join("; ", h.Medicines.Select(m => $"{m.MedicineName} {m.Dose} {m.Frequency} x {m.Duration}"))</div>
+                    }
+                </div></div>
+            }
+        </div>
+    </div>
+}

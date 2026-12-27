@@ -15,9 +15,19 @@ public class ClinicDbContext : IdentityDbContext<ApplicationUser>
 
     public DbSet<Patient> Patients => Set<Patient>();
 
+    // Modules 4 and 5
+    public DbSet<Doctor> Doctors => Set<Doctor>();
+    public DbSet<DoctorSchedule> DoctorSchedules => Set<DoctorSchedule>();
+    public DbSet<WalkIn> WalkIns => Set<WalkIn>();
+    public DbSet<Consultation> Consultations => Set<Consultation>();
+    public DbSet<Prescription> Prescriptions => Set<Prescription>();
+    public DbSet<Invoice> Invoices => Set<Invoice>();
+    public DbSet<Payment> Payments => Set<Payment>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
+        ClinicWorkflowModel.Configure(modelBuilder);
         var user = modelBuilder.Entity<ApplicationUser>();
 
         user.Property(u => u.FullName)

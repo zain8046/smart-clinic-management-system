@@ -1,0 +1,37 @@
+@page "{id:int}"
+@model ClinicManagement.Web.Pages.Doctor.PrescriptionModel
+@using ClinicManagement.Web.Models
+@{ ViewData["Title"] = "Prescription"; }
+
+<div asp-validation-summary="All" class="alert alert-danger no-print"></div>
+@if (Model.Consultation is { Status: not "Completed" })
+{
+    <p class="alert alert-warning">This consultation is not completed yet, so there is no prescription to print.</p>
+}
+else if (Model.Consultation is { } c)
+{
+    <div class="print-sheet">
+        <h2>Prescription</h2>
+        <p class="mb-1"><strong>@c.PatientName</strong> @(c.PatientDateOfBirth is null ? "" : $", born {c.PatientDateOfBirth:dd MMM yyyy}") @(c.PatientGender is null ? "" : $", {c.PatientGender}")</p>
+        <p>Date @c.VisitDate.ToString("dd MMM yyyy"), token @c.TokenNumber</p>
+        <p><strong>Diagnosis:</strong> @c.Diagnosis</p>
+        @if (c.Medicines.Count == 0) { <p>No medicines prescribed.</p> }
+        else
+        {
+            <table class="table table-bordered">
+                <thead><tr><th>Medicine</th><th>Dose</th><th>Frequency</th><th>Duration</th><th>Instructions</th></tr></thead>
+                <tbody>
+                @foreach (var m in c.Medicines)
+                {
+                    <tr><td>@m.MedicineName</td><td>@m.Dose</td><td>@m.Frequency</td><td>@m.Duration</td><td>@m.Instructions</td></tr>
+                }
+                </tbody>
+            </table>
+        }
+        <p class="mt-5">Dr. @c.DoctorName</p>
+    </div>
+    <div class="no-print mt-3">
+        <button class="btn btn-primary" onclick="window.print()">Print</button>
+        <a asp-page="Today" class="btn btn-secondary">Back to queue</a>
+    </div>
+}

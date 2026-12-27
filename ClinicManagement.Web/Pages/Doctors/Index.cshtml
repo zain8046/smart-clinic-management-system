@@ -1,0 +1,29 @@
+@page
+@model ClinicManagement.Web.Pages.Doctors.IndexModel
+@using ClinicManagement.Web.Models
+@{ ViewData["Title"] = "Doctors"; }
+
+<h1>Doctors</h1>
+<p>A doctor profile links one Doctor-role staff account to a specialty and a consultation fee.</p>
+<a asp-page="Edit" class="btn btn-success mb-3">Add doctor profile</a>
+
+@if (Model.ErrorMessage is not null) { <p class="alert alert-danger">@Model.ErrorMessage</p> }
+else if (Model.Doctors.Count == 0) { <p>No doctor profiles yet. Create a staff account with the Doctor role first, then add its profile here.</p> }
+else
+{
+    <table class="table">
+        <thead><tr><th>Name</th><th>Specialty</th><th class="text-end">Fee</th><th>Status</th><th>Today</th><th></th></tr></thead>
+        <tbody>
+        @foreach (var d in Model.Doctors)
+        {
+            <tr>
+                <td>@d.FullName</td><td>@d.Specialty</td>
+                <td class="text-end">@Fmt.Money(d.ConsultationFee)</td>
+                <td>@(d.IsActive ? "Active" : "Inactive")</td>
+                <td>@(d.TodayStart is null ? "No working hours" : $"{Fmt.Time(d.TodayStart)}-{Fmt.Time(d.TodayEnd)}, {d.TodayWaiting} waiting")</td>
+                <td><a asp-page="Edit" asp-route-id="@d.Id">Edit</a></td>
+            </tr>
+        }
+        </tbody>
+    </table>
+}

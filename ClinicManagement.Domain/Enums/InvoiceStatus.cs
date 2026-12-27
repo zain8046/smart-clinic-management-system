@@ -1,10 +1,7 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Text;
+﻿namespace ClinicManagement.Domain.Enums;
 
-namespace ClinicManagement.Domain.Enums
+public enum InvoiceStatus
 {
-    internal class InvoiceStatus
-    {
-    }
+    Unpaid = 1,
+    Paid = 2
 }
