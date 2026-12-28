@@ -1,14 +1,8 @@
 using ClinicManagement.API.Security;
+using ClinicManagement.Application;
 using ClinicManagement.Application.Common;
+using ClinicManagement.Infrastructure;
 using ClinicManagement.Infrastructure.Identity;
-
-using ClinicManagement.Application.Interfaces;
-using ClinicManagement.Application.Services;
-using ClinicManagement.Application.Interfaces.Repositories;
-using ClinicManagement.Application.Interfaces.Services;
-using ClinicManagement.Application.Mapping;
-using ClinicManagement.Infrastructure.Persistence;
-using ClinicManagement.Infrastructure.Repositories;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -25,32 +19,8 @@ builder.Services.AddControllers()
 });
 builder.Services.AddOpenApi();
 
-// Existing Clinic Info service
-builder.Services.AddScoped<IClinicInfoService, ClinicInfoService>();
-
-// Database registration
-builder.Services.AddDbContext<ClinicDbContext>(options =>
-    options.UseSqlServer(
-        builder.Configuration.GetConnectionString("DefaultConnection")));
-
-// Repository registration
-builder.Services.AddScoped<IPatientRepository, PatientRepository>();
-builder.Services.AddScoped<IDoctorRepository, DoctorRepository>();
-builder.Services.AddScoped<IQueueRepository, QueueRepository>();
-builder.Services.AddScoped<IConsultationRepository, ConsultationRepository>();
-builder.Services.AddScoped<IBillingRepository, BillingRepository>();
-builder.Services.AddSingleton<IClinicClock, ClinicClock>();
-
-// Service registration
-builder.Services.AddScoped<IPatientService, PatientService>();
-builder.Services.AddScoped<IDoctorService, DoctorService>();
-builder.Services.AddScoped<IQueueService, QueueService>();
-builder.Services.AddScoped<IConsultationService, ConsultationService>();
-builder.Services.AddScoped<IBillingService, BillingService>();
-
-// AutoMapper registration
-builder.Services.AddAutoMapper(cfg => { }, typeof(PatientMappingProfile));
-
+builder.Services.AddApplication();
+builder.Services.AddInfrastructure(builder.Configuration);
 builder.Services.AddClinicAuthentication(builder.Configuration);
 
 var app = builder.Build();
